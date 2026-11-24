@@ -1,0 +1,5 @@
+# Supplied discovery files are client practice data: never commit or publish them.
+discovery/
+
+# IDE settings
+.idea/
