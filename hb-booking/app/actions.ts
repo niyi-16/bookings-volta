@@ -1,44 +1,101 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { pool } from "@/lib/db";
-import { getMachine, getMember, getMemberSignoffs, getOpeningHours, getSignoffTypes } from "@/lib/data";
-import { MEMBER_COOKIE, currentMember } from "@/lib/session";
+import {
+  checkCode,
+  currentMember,
+  endSession,
+  findAccountByEmail,
+  isEmail,
+  issueCode,
+  normalizeEmail,
+  startSession,
+} from "@/lib/auth";
+import { pool, query } from "@/lib/db";
+import { getMachine, getMemberSignoffs, getOpeningHours } from "@/lib/data";
+import { int, qs, safeNext, str } from "@/lib/forms";
 import { isDate, shopNow, upcomingOpenDays, weekday } from "@/lib/time";
 
-function str(form: FormData, key: string) {
-  const v = form.get(key);
-  return typeof v === "string" ? v.trim() : "";
+// ---------- Log in with an emailed code ----------
+
+export async function requestLogin(form: FormData) {
+  const email = normalizeEmail(str(form, "email"));
+  const next = safeNext(str(form, "next"));
+  if (!isEmail(email)) redirect(`/m/login${qs({ error: "email", email, next })}`);
+
+  const account = await findAccountByEmail(email);
+  if (!account) redirect(`/m/login${qs({ error: "unknown", email, next })}`);
+  if (account.status === "pending") redirect(`/m/login${qs({ error: "pending", email, next })}`);
+  if (account.status === "rejected") redirect(`/m/login${qs({ error: "rejected", email, next })}`);
+
+  const purpose = account.status === "unverified" ? "join" : "login";
+  const sent = await issueCode(email, purpose);
+  redirect(`/m/verify${qs({ email, next, notice: sent === "wait" ? "wait" : undefined })}`);
 }
 
-function int(form: FormData, key: string) {
-  const n = Number(str(form, key));
-  return Number.isInteger(n) ? n : NaN;
+export async function resendCode(form: FormData) {
+  const email = normalizeEmail(str(form, "email"));
+  const next = safeNext(str(form, "next"));
+  const account = isEmail(email) ? await findAccountByEmail(email) : null;
+  if (!account || (account.status !== "active" && account.status !== "unverified")) {
+    redirect(`/m/login${qs({ email, next })}`);
+  }
+  const sent = await issueCode(email, account.status === "unverified" ? "join" : "login");
+  redirect(`/m/verify${qs({ email, next, notice: sent === "wait" ? "wait" : "sent" })}`);
 }
 
-/** Only allow redirects back into this app. */
-function safeNext(value: string) {
-  return value.startsWith("/") && !value.startsWith("//") ? value : "/m";
+export async function verifyCode(form: FormData) {
+  const email = normalizeEmail(str(form, "email"));
+  const next = safeNext(str(form, "next"));
+  const result = await checkCode(email, str(form, "code"));
+  if (result !== "ok") redirect(`/m/verify${qs({ email, next, error: result })}`);
+
+  const account = await findAccountByEmail(email);
+  if (!account) redirect(`/m/login${qs({ error: "unknown", email })}`);
+
+  if (account.status === "unverified") {
+    // Self sign-up: email confirmed, now it waits for a staff member to approve it.
+    await query("update members set status = 'pending', email_verified_at = now() where id = $1", [account.id]);
+    redirect("/m/join?done=1");
+  }
+  if (account.status !== "active") redirect(`/m/login${qs({ error: account.status, email })}`);
+
+  await query("update members set email_verified_at = coalesce(email_verified_at, now()) where id = $1", [account.id]);
+  await startSession(account.id);
+  redirect(next);
 }
 
-// ---------- Members ----------
-
-export async function chooseMember(form: FormData) {
-  const member = await getMember(int(form, "memberId"));
-  if (!member) redirect("/m/login?error=missing");
-  (await cookies()).set(MEMBER_COOKIE, String(member.id), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 180,
-  });
-  redirect(safeNext(str(form, "next")));
+export async function logout() {
+  await endSession();
+  redirect("/m/login?notice=out");
 }
 
-export async function forgetMember() {
-  (await cookies()).delete(MEMBER_COOKIE);
-  redirect("/m/login");
+// ---------- Self sign-up (needs staff approval) ----------
+
+export async function join(form: FormData) {
+  const first = str(form, "firstName").slice(0, 60);
+  const last = str(form, "lastName").slice(0, 60);
+  const email = normalizeEmail(str(form, "email"));
+  const back = (error: string) => `/m/join${qs({ error, first, last, email })}`;
+  if (!first || !last) redirect(back("name"));
+  if (!isEmail(email)) redirect(back("email"));
+
+  const existing = await findAccountByEmail(email);
+  if (existing?.status === "active") redirect(`/m/login${qs({ email, notice: "exists" })}`);
+  if (existing?.status === "pending") redirect(back("pending"));
+  if (existing?.status === "rejected") redirect(back("rejected"));
+
+  if (existing) {
+    await query("update members set first_name = $2, last_name = $3 where id = $1", [existing.id, first, last]);
+  } else {
+    await query("insert into members (first_name, last_name, email, status) values ($1, $2, $3, 'unverified')", [
+      first,
+      last,
+      email,
+    ]);
+  }
+  const sent = await issueCode(email, "join");
+  redirect(`/m/verify${qs({ email, notice: sent === "wait" ? "wait" : undefined })}`);
 }
 
 // ---------- Bookings ----------
@@ -91,40 +148,4 @@ export async function cancelBooking(form: FormData) {
     [int(form, "bookingId"), member.id],
   );
   redirect("/m?cancelled=1");
-}
-
-// ---------- Staff: sign-offs ----------
-// NOTE: the staff page has no login yet. Anyone with the link can add sign-offs.
-
-export async function addSignoff(form: FormData) {
-  const memberId = int(form, "memberId");
-  const type = str(form, "type");
-  const by = str(form, "signedOffBy").slice(0, 60) || "Walt";
-  const trainedOn = str(form, "trainedOn");
-  const member = await getMember(memberId);
-  const types = await getSignoffTypes();
-  if (!member || !types.some((t) => t.id === type)) redirect(`/s?member=${memberId}&error=invalid`);
-
-  const res = await pool.query(
-    `insert into signoffs (member_id, signoff_type, signed_off_by, trained_on, source)
-     values ($1, $2, $3, $4, 'app') on conflict (member_id, signoff_type) do nothing`,
-    [member.id, type, by, isDate(trainedOn) ? trainedOn : null],
-  );
-  redirect(`/s?added=${res.rowCount ? "1" : "exists"}`);
-}
-
-export async function removeSignoff(form: FormData) {
-  await pool.query("delete from signoffs where id = $1 and source = 'app'", [int(form, "signoffId")]);
-  redirect("/s?removed=1");
-}
-
-export async function addMember(form: FormData) {
-  const first = str(form, "firstName").slice(0, 60);
-  const last = str(form, "lastName").slice(0, 60);
-  if (!first || !last) redirect("/s?error=name");
-  const res = await pool.query<{ id: number }>(
-    "insert into members (first_name, last_name) values ($1, $2) returning id",
-    [first, last],
-  );
-  redirect(`/s?member=${res.rows[0].id}`);
 }

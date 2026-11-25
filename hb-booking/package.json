@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "db:setup": "node scripts/db-setup.mjs",
-    "db:import-binder": "node scripts/import-binder.mjs"
+    "db:import-binder": "node scripts/import-binder.mjs",
+    "staff:add": "node scripts/add-staff.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

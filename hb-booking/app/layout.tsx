@@ -3,7 +3,7 @@ import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { displayName } from "@/lib/data";
-import { currentMember } from "@/lib/session";
+import { currentMember } from "@/lib/auth";
 import { Wrench } from "@/components/icons";
 import "./globals.css";
 
@@ -21,21 +21,28 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-async function MemberChip() {
+async function AccountNav() {
   const member = await currentMember();
   if (!member) {
     return (
       <Link href="/m/login" className="nav-link">
-        Sign in
+        Log in
       </Link>
     );
   }
   const initials = `${member.first_name[0] ?? ""}${member.last_name[0] ?? ""}`.toUpperCase();
   return (
-    <Link href="/m/login" className="nav-link" aria-label={`Booking as ${displayName(member)}. Change`}>
-      <span className="hide-mobile">{displayName(member)}</span>
-      <span className="avatar">{initials}</span>
-    </Link>
+    <>
+      {member.is_staff && (
+        <Link href="/s" className="nav-link">
+          Staff
+        </Link>
+      )}
+      <Link href="/m/login" className="nav-link" aria-label={`Logged in as ${displayName(member)}. Account`}>
+        <span className="hide-mobile">{displayName(member)}</span>
+        <span className="avatar">{initials}</span>
+      </Link>
+    </>
   );
 }
 
@@ -56,11 +63,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/m" className="nav-link">
                 Book
               </Link>
-              <Link href="/s" className="nav-link">
-                Staff
-              </Link>
               <Suspense fallback={<span className="avatar" aria-hidden="true" />}>
-                <MemberChip />
+                <AccountNav />
               </Suspense>
             </nav>
           </div>

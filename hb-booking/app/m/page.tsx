@@ -13,7 +13,7 @@ import {
   type Machine,
 } from "@/lib/data";
 import { SHOW_NAMES, freeRanges, slotsFor, type Slot } from "@/lib/schedule";
-import { currentMember } from "@/lib/session";
+import { currentMember } from "@/lib/auth";
 import { dayLabels, formatRange, friendlyDay, isDate, shopNow, upcomingOpenDays, weekday } from "@/lib/time";
 import { displayName } from "@/lib/data";
 
@@ -82,6 +82,9 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
 
       <main className="container page">
         {sp.cancelled === "1" && <p className="toast" role="status">Your booking was cancelled.</p>}
+        {sp.error === "staff" && (
+          <p className="toast toast--warn" role="alert">Staff pages are only for Harbourside staff accounts.</p>
+        )}
 
         <div className="split">
           <div style={{ display: "flex", flexDirection: "column", gap: 32, minWidth: 0 }}>

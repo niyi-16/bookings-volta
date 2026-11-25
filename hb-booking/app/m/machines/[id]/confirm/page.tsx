@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { createBooking } from "@/app/actions";
 import { Alert, Ban, ChevronLeft, Clock } from "@/components/icons";
 import { displayName, getMachine } from "@/lib/data";
-import { currentMember } from "@/lib/session";
+import { currentMember } from "@/lib/auth";
 import { formatRange, friendlyDay, isDate, shopNow } from "@/lib/time";
 
 export const metadata = { title: "Check your booking" };
@@ -26,7 +26,7 @@ async function ConfirmContent({
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const member = await currentMember();
-  if (!member) redirect("/m/login");
+  if (!member) redirect(`/m/login?next=${encodeURIComponent(`/m/machines/${id}`)}`);
   const machine = await getMachine(id);
   if (!machine) notFound();
 

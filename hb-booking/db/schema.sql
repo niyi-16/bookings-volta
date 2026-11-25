@@ -68,3 +68,35 @@ create table if not exists bookings (
 );
 create index if not exists bookings_date_idx on bookings (booking_date) where cancelled_at is null;
 create index if not exists bookings_member_idx on bookings (member_id) where cancelled_at is null;
+
+-- ---------- Accounts ----------
+-- Members log in with their email and a one-time code sent to it.
+-- status: unverified (self sign-up, email not confirmed yet)
+--         pending    (email confirmed, waiting for staff approval)
+--         active     (can log in and book)
+--         rejected   (staff declined the sign-up)
+alter table members add column if not exists email text;
+alter table members add column if not exists email_verified_at timestamptz;
+alter table members add column if not exists is_staff boolean not null default false;
+alter table members add column if not exists status text not null default 'active'
+  check (status in ('unverified', 'pending', 'active', 'rejected'));
+create unique index if not exists members_email_key on members (lower(email)) where email is not null;
+
+create table if not exists login_codes (
+  id         serial primary key,
+  email      text not null,
+  code_hash  text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  attempts   smallint not null default 0,
+  used_at    timestamptz
+);
+create index if not exists login_codes_email_idx on login_codes (lower(email), created_at desc);
+
+create table if not exists sessions (
+  token_hash text primary key,
+  member_id  integer not null references members(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index if not exists sessions_member_idx on sessions (member_id);

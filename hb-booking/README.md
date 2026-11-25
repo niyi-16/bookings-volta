@@ -6,23 +6,36 @@ Staff add Walt's sign-off cards so the list stays current.
 ## Setup
 
 ```bash
-cp .env.example .env        # fill in the Postgres details (escape "$" as "\$")
+cp .env.example .env        # Postgres + SMTP details (escape "$" as "\$")
 npm install
-npm run db:setup            # creates tables, machines and opening hours (safe to re-run)
+npm run db:setup            # creates/updates tables, machines and opening hours (safe to re-run)
 npm run db:import-binder    # optional: imports ../discovery/files/signoff-binder-typed.csv
+npm run staff:add -- theo@example.org Theo Okafor   # first staff account
 npm run dev                 # http://localhost:3000
 ```
+
+Without `SMTP_HOST`, login codes are printed to the dev server console. Production refuses to start a login without it.
+
+## Accounts
+
+- Members log in with **email + a 6-digit code** emailed to them (10-minute expiry, 5 tries, one code per minute).
+- **Self sign-up** (`/m/join`): confirm email with a code, then the account waits for staff approval.
+- **Staff registration** (`/s/members`): add an email to someone already on the list (e.g. from the binder), or register someone new. Active right away.
+- When approving a sign-up, staff can mark it as the **same person** as an existing binder record so their sign-offs carry over.
+- Staff are members with `is_staff`. Add them with `npm run staff:add`.
 
 ## Pages
 
 | Path | Who | What |
 | --- | --- | --- |
-| `/me` | Member | Find your name once; the device remembers you |
-| `/` | Member | Day tabs, machine cards with free times, your bookings, whole-shop board (tablet/desktop) |
-| `/machines/[id]` | Member | Hour slots, pick a length (max 2 h), book |
-| `/machines/[id]/confirm` | Member | Summary + safety rules, confirm |
-| `/bookings/[id]` | Member | Confirmation, cancel |
-| `/staff` | Staff | Find a member, add a sign-off, add a new member, undo |
+| `/m/login`, `/m/verify` | Member | Log in with an emailed code; account and log out |
+| `/m/join` | Member | Self sign-up (needs staff approval) |
+| `/m` | Member | Day tabs, machine cards with free times, your bookings, whole-shop board (tablet/desktop) |
+| `/m/machines/[id]` | Member | Hour slots, pick a length (max 2 h), book |
+| `/m/machines/[id]/confirm` | Member | Summary + safety rules, confirm |
+| `/m/bookings/[id]` | Member | Confirmation, cancel |
+| `/s` | Staff | Add and undo sign-offs |
+| `/s/members` | Staff | Approve or decline sign-ups, register members |
 
 ## How it's built
 
@@ -33,6 +46,5 @@ npm run dev                 # http://localhost:3000
 
 ## Not production-ready yet
 
-- **No real login.** Members pick their name, and `/staff` is open to anyone with the link.
 - Binder names written with initials ("Chloe S.") are imported as separate members. Check them with Theo.
 - Opening hours and the 2-hour limit come from the whiteboard. Confirm them with Hannah.

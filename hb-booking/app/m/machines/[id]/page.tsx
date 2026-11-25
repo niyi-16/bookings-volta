@@ -5,7 +5,7 @@ import { DayTabs } from "@/components/day-tabs";
 import { Check, ChevronLeft, Lock } from "@/components/icons";
 import { getBookingsOn, getMachine, getMemberSignoffs, getOpeningHours } from "@/lib/data";
 import { bookedLabel, slotsFor } from "@/lib/schedule";
-import { currentMember } from "@/lib/session";
+import { currentMember } from "@/lib/auth";
 import { formatRange, friendlyDay, isDate, shopNow, upcomingOpenDays, weekday } from "@/lib/time";
 
 const ERRORS: Record<string, string> = {

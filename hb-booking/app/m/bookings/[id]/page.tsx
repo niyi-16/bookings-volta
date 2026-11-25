@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { cancelBooking } from "@/app/actions";
 import { Check } from "@/components/icons";
 import { getBooking } from "@/lib/data";
-import { currentMember } from "@/lib/session";
+import { currentMember } from "@/lib/auth";
 import { formatRange, friendlyDay, shopNow } from "@/lib/time";
 
 export const metadata = { title: "Your booking" };
@@ -26,7 +26,7 @@ async function BookingContent({
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const member = await currentMember();
-  if (!member) redirect("/m/login");
+  if (!member) redirect(`/m/login?next=${encodeURIComponent(`/m/bookings/${id}`)}`);
   const booking = Number.isInteger(Number(id)) ? await getBooking(Number(id)) : null;
   if (!booking || booking.member_id !== member.id) notFound();
 

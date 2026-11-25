@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { addMember, addSignoff, removeSignoff } from "@/app/actions";
+import { addSignoff, removeSignoff } from "./actions";
+import { StaffNav } from "@/components/staff-nav";
+import { requireStaff } from "@/lib/auth";
 import { Check, Search } from "@/components/icons";
 import { fullName, getMember, getRecentSignoffs, getSignoffTypes, searchMembers } from "@/lib/data";
 import { query } from "@/lib/db";
@@ -13,7 +15,6 @@ const MESSAGES: Record<string, { text: string; warn?: boolean }> = {
   "added=exists": { text: "They already had that sign-off.", warn: true },
   "removed=1": { text: "Sign-off removed." },
   "error=invalid": { text: "Pick a member and a machine.", warn: true },
-  "error=name": { text: "Enter a first and last name.", warn: true },
 };
 
 export default function StaffPage(props: PageProps<"/s">) {
@@ -32,6 +33,7 @@ export default function StaffPage(props: PageProps<"/s">) {
 }
 
 async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["searchParams"] }) {
+  await requireStaff();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 60) : "";
   const memberId = Number(sp.member);
@@ -55,6 +57,7 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["s
 
   return (
     <>
+      <StaffNav current="signoffs" />
       {message && (
         <p className={`toast${message.warn ? " toast--warn" : ""}`} role="status">{message.text}</p>
       )}
@@ -134,22 +137,9 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["s
             )}
           </section>
 
-          <details className="card">
-            <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 32 }}>Member not on the list? Add them</summary>
-            <form action={addMember} style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 14 }}>
-              <div className="form-grid">
-                <div className="field">
-                  <label htmlFor="first" className="label">First name</label>
-                  <input id="first" name="firstName" className="input" required autoComplete="off" />
-                </div>
-                <div className="field">
-                  <label htmlFor="last" className="label">Last name</label>
-                  <input id="last" name="lastName" className="input" required autoComplete="off" />
-                </div>
-              </div>
-              <button type="submit" className="btn btn-secondary">Add member</button>
-            </form>
-          </details>
+          <p style={{ margin: 0, color: "var(--text-muted)" }}>
+            Member not on the list? <Link href="/s/members">Register them</Link> first.
+          </p>
         </div>
 
         <aside className="sticky-aside">
