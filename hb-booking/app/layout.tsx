@@ -25,14 +25,14 @@ async function MemberChip() {
   const member = await currentMember();
   if (!member) {
     return (
-      <Link href="/me" className="nav-link">
+      <Link href="/m/login" className="nav-link">
         Sign in
       </Link>
     );
   }
   const initials = `${member.first_name[0] ?? ""}${member.last_name[0] ?? ""}`.toUpperCase();
   return (
-    <Link href="/me" className="nav-link" aria-label={`Booking as ${displayName(member)}. Change`}>
+    <Link href="/m/login" className="nav-link" aria-label={`Booking as ${displayName(member)}. Change`}>
       <span className="hide-mobile">{displayName(member)}</span>
       <span className="avatar">{initials}</span>
     </Link>
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <header className="topbar">
           <div className="container topbar-inner">
-            <Link href="/" className="brand">
+            <Link href="/m" className="brand">
               <span className="brand-mark">
                 <Wrench size={20} />
               </span>
@@ -53,10 +53,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="brand-name-short">Harbourside</span>
             </Link>
             <nav className="nav" aria-label="Main">
-              <Link href="/" className="nav-link">
+              <Link href="/m" className="nav-link">
                 Book
               </Link>
-              <Link href="/staff" className="nav-link">
+              <Link href="/s" className="nav-link">
                 Staff
               </Link>
               <Suspense fallback={<span className="avatar" aria-hidden="true" />}>

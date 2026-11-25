@@ -9,7 +9,7 @@ import { formatRange, friendlyDay, shopNow } from "@/lib/time";
 
 export const metadata = { title: "Your booking" };
 
-export default function BookingPage(props: PageProps<"/bookings/[id]">) {
+export default function BookingPage(props: PageProps<"/m/bookings/[id]">) {
   return (
     <Suspense fallback={<main className="container page"><div className="skeleton" style={{ height: 360 }} /></main>}>
       <BookingContent params={props.params} searchParams={props.searchParams} />
@@ -21,12 +21,12 @@ async function BookingContent({
   params,
   searchParams,
 }: {
-  params: PageProps<"/bookings/[id]">["params"];
-  searchParams: PageProps<"/bookings/[id]">["searchParams"];
+  params: PageProps<"/m/bookings/[id]">["params"];
+  searchParams: PageProps<"/m/bookings/[id]">["searchParams"];
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const member = await currentMember();
-  if (!member) redirect("/me");
+  if (!member) redirect("/m/login");
   const booking = Number.isInteger(Number(id)) ? await getBooking(Number(id)) : null;
   if (!booking || booking.member_id !== member.id) notFound();
 
@@ -48,7 +48,7 @@ async function BookingContent({
           <p className="lede">It&apos;s on the shop schedule, so nobody can book over you.</p>
         )}
         <div className="done-actions">
-          <Link href={`/?day=${booking.booking_date}`} className="btn btn-primary btn-lg">Back to machines</Link>
+          <Link href={`/m?day=${booking.booking_date}`} className="btn btn-primary btn-lg">Back to machines</Link>
           {!cancelled && (
             <form action={cancelBooking}>
               <input type="hidden" name="bookingId" value={booking.id} />

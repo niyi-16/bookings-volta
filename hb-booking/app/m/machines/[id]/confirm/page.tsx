@@ -9,7 +9,7 @@ import { formatRange, friendlyDay, isDate, shopNow } from "@/lib/time";
 
 export const metadata = { title: "Check your booking" };
 
-export default function ConfirmPage(props: PageProps<"/machines/[id]/confirm">) {
+export default function ConfirmPage(props: PageProps<"/m/machines/[id]/confirm">) {
   return (
     <Suspense fallback={<main className="container page"><div className="skeleton" style={{ height: 360 }} /></main>}>
       <ConfirmContent params={props.params} searchParams={props.searchParams} />
@@ -21,23 +21,23 @@ async function ConfirmContent({
   params,
   searchParams,
 }: {
-  params: PageProps<"/machines/[id]/confirm">["params"];
-  searchParams: PageProps<"/machines/[id]/confirm">["searchParams"];
+  params: PageProps<"/m/machines/[id]/confirm">["params"];
+  searchParams: PageProps<"/m/machines/[id]/confirm">["searchParams"];
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const member = await currentMember();
-  if (!member) redirect("/me");
+  if (!member) redirect("/m/login");
   const machine = await getMachine(id);
   if (!machine) notFound();
 
   const day = typeof sp.day === "string" && isDate(sp.day) ? sp.day : null;
   const start = Number(sp.start);
   const hours = Number(sp.hours);
-  if (!day || !Number.isInteger(start) || !Number.isInteger(hours)) redirect(`/machines/${machine.id}`);
+  if (!day || !Number.isInteger(start) || !Number.isInteger(hours)) redirect(`/m/machines/${machine.id}`);
   // Final checks (sign-off, clashes, opening hours) happen in createBooking.
 
   const now = shopNow();
-  const back = `/machines/${machine.id}?day=${day}&start=${start}&hours=${hours}`;
+  const back = `/m/machines/${machine.id}?day=${day}&start=${start}&hours=${hours}`;
 
   return (
     <main className="container page" style={{ maxWidth: 720 }}>

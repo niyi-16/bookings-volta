@@ -19,14 +19,14 @@ function int(form: FormData, key: string) {
 
 /** Only allow redirects back into this app. */
 function safeNext(value: string) {
-  return value.startsWith("/") && !value.startsWith("//") ? value : "/";
+  return value.startsWith("/") && !value.startsWith("//") ? value : "/m";
 }
 
 // ---------- Members ----------
 
 export async function chooseMember(form: FormData) {
   const member = await getMember(int(form, "memberId"));
-  if (!member) redirect("/me?error=missing");
+  if (!member) redirect("/m/login?error=missing");
   (await cookies()).set(MEMBER_COOKIE, String(member.id), {
     httpOnly: true,
     sameSite: "lax",
@@ -38,23 +38,23 @@ export async function chooseMember(form: FormData) {
 
 export async function forgetMember() {
   (await cookies()).delete(MEMBER_COOKIE);
-  redirect("/me");
+  redirect("/m/login");
 }
 
 // ---------- Bookings ----------
 
 export async function createBooking(form: FormData) {
   const member = await currentMember();
-  if (!member) redirect("/me");
+  if (!member) redirect("/m/login");
 
   const machineId = str(form, "machine");
   const date = str(form, "date");
   const start = int(form, "start");
   const hours = int(form, "hours");
-  const back = `/machines/${encodeURIComponent(machineId)}?day=${encodeURIComponent(date)}`;
+  const back = `/m/machines/${encodeURIComponent(machineId)}?day=${encodeURIComponent(date)}`;
 
   const machine = await getMachine(machineId);
-  if (!machine) redirect("/");
+  if (!machine) redirect("/m");
   const opening = await getOpeningHours();
   const now = shopNow();
   const open = isDate(date) ? opening[weekday(date)] : undefined;
@@ -80,17 +80,17 @@ export async function createBooking(form: FormData) {
     if ((err as { code?: string }).code !== "23P01") throw err;
   }
   if (!bookingId) redirect(`${back}&error=taken`);
-  redirect(`/bookings/${bookingId}?new=1`);
+  redirect(`/m/bookings/${bookingId}?new=1`);
 }
 
 export async function cancelBooking(form: FormData) {
   const member = await currentMember();
-  if (!member) redirect("/me");
+  if (!member) redirect("/m/login");
   await pool.query(
     "update bookings set cancelled_at = now() where id = $1 and member_id = $2 and cancelled_at is null",
     [int(form, "bookingId"), member.id],
   );
-  redirect("/?cancelled=1");
+  redirect("/m?cancelled=1");
 }
 
 // ---------- Staff: sign-offs ----------
@@ -103,28 +103,28 @@ export async function addSignoff(form: FormData) {
   const trainedOn = str(form, "trainedOn");
   const member = await getMember(memberId);
   const types = await getSignoffTypes();
-  if (!member || !types.some((t) => t.id === type)) redirect(`/staff?member=${memberId}&error=invalid`);
+  if (!member || !types.some((t) => t.id === type)) redirect(`/s?member=${memberId}&error=invalid`);
 
   const res = await pool.query(
     `insert into signoffs (member_id, signoff_type, signed_off_by, trained_on, source)
      values ($1, $2, $3, $4, 'app') on conflict (member_id, signoff_type) do nothing`,
     [member.id, type, by, isDate(trainedOn) ? trainedOn : null],
   );
-  redirect(`/staff?added=${res.rowCount ? "1" : "exists"}`);
+  redirect(`/s?added=${res.rowCount ? "1" : "exists"}`);
 }
 
 export async function removeSignoff(form: FormData) {
   await pool.query("delete from signoffs where id = $1 and source = 'app'", [int(form, "signoffId")]);
-  redirect("/staff?removed=1");
+  redirect("/s?removed=1");
 }
 
 export async function addMember(form: FormData) {
   const first = str(form, "firstName").slice(0, 60);
   const last = str(form, "lastName").slice(0, 60);
-  if (!first || !last) redirect("/staff?error=name");
+  if (!first || !last) redirect("/s?error=name");
   const res = await pool.query<{ id: number }>(
     "insert into members (first_name, last_name) values ($1, $2) returning id",
     [first, last],
   );
-  redirect(`/staff?member=${res.rows[0].id}`);
+  redirect(`/s?member=${res.rows[0].id}`);
 }

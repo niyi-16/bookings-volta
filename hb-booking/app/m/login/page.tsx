@@ -6,7 +6,7 @@ import { currentMember } from "@/lib/session";
 
 export const metadata = { title: "Who's booking?" };
 
-export default function MePage(props: PageProps<"/me">) {
+export default function MePage(props: PageProps<"/m/login">) {
   return (
     <main className="container page" style={{ maxWidth: 640 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -20,10 +20,10 @@ export default function MePage(props: PageProps<"/me">) {
   );
 }
 
-async function MeContent({ searchParams }: { searchParams: PageProps<"/me">["searchParams"] }) {
+async function MeContent({ searchParams }: { searchParams: PageProps<"/m/login">["searchParams"] }) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 60) : "";
-  const next = typeof sp.next === "string" ? sp.next : "/";
+  const next = typeof sp.next === "string" ? sp.next : "/m";
   const [member, results] = await Promise.all([currentMember(), searchMembers(q)]);
 
   return (
@@ -39,7 +39,7 @@ async function MeContent({ searchParams }: { searchParams: PageProps<"/me">["sea
         </div>
       )}
 
-      <form className="field" role="search" action="/me">
+      <form className="field" role="search" action="/m/login">
         <label htmlFor="q" className="label">Your name</label>
         <div className="search-row">
           <input id="q" name="q" type="search" className="input" defaultValue={q} placeholder="First or last name" autoComplete="name" autoFocus={!member} />

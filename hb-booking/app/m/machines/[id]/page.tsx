@@ -17,7 +17,7 @@ const ERRORS: Record<string, string> = {
   day: "You can only book the days shown here.",
 };
 
-export default function MachinePage(props: PageProps<"/machines/[id]">) {
+export default function MachinePage(props: PageProps<"/m/machines/[id]">) {
   return (
     <Suspense fallback={<main className="container page"><div className="skeleton" style={{ height: 420 }} /></main>}>
       <MachineContent params={props.params} searchParams={props.searchParams} />
@@ -29,12 +29,12 @@ async function MachineContent({
   params,
   searchParams,
 }: {
-  params: PageProps<"/machines/[id]">["params"];
-  searchParams: PageProps<"/machines/[id]">["searchParams"];
+  params: PageProps<"/m/machines/[id]">["params"];
+  searchParams: PageProps<"/m/machines/[id]">["searchParams"];
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const member = await currentMember();
-  if (!member) redirect(`/me?next=${encodeURIComponent(`/machines/${id}`)}`);
+  if (!member) redirect(`/m/login?next=${encodeURIComponent(`/m/machines/${id}`)}`);
 
   const machine = await getMachine(id);
   if (!machine) notFound();
@@ -43,7 +43,7 @@ async function MachineContent({
   const [hours, signoffs] = await Promise.all([getOpeningHours(), getMemberSignoffs(member.id)]);
   const days = upcomingOpenDays(hours, 6, now);
   const day = typeof sp.day === "string" && isDate(sp.day) && days.includes(sp.day) ? sp.day : days[0];
-  if (!day) redirect("/");
+  if (!day) redirect("/m");
 
   const open = hours[weekday(day)];
   const signed = !machine.signoff_type || signoffs.has(machine.signoff_type);
@@ -70,14 +70,14 @@ async function MachineContent({
     return n;
   })();
 
-  const base = `/machines/${machine.id}?day=${day}`;
+  const base = `/m/machines/${machine.id}?day=${day}`;
   const hrefFor = (s: number | null, h: number) => (s === null ? `${base}&hours=${h}` : `${base}&start=${s}&hours=${h}`);
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
 
   return (
     <main className="container page">
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <Link href={`/?day=${day}`} className="back-link">
+        <Link href={`/m?day=${day}`} className="back-link">
           <ChevronLeft size={20} />All machines
         </Link>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, justifyContent: "space-between" }}>
@@ -88,7 +88,7 @@ async function MachineContent({
             <span className="badge badge-locked"><Lock size={14} />Training needed</span>
           )}
         </div>
-        <DayTabs days={days} selected={day} today={now.date} hrefFor={(d) => `/machines/${machine.id}?day=${d}`} />
+        <DayTabs days={days} selected={day} today={now.date} hrefFor={(d) => `/m/machines/${machine.id}?day=${d}`} />
       </div>
 
       {error && <p className="toast toast--warn" role="alert">{error}</p>}
@@ -192,7 +192,7 @@ async function MachineContent({
                 </p>
               </div>
               {start !== null ? (
-                <Link href={`/machines/${machine.id}/confirm?day=${day}&start=${start}&hours=${length}`} className="btn btn-primary btn-lg btn-block">
+                <Link href={`/m/machines/${machine.id}/confirm?day=${day}&start=${start}&hours=${length}`} className="btn btn-primary btn-lg btn-block">
                   Book {formatRange(start, start + length)}
                 </Link>
               ) : (

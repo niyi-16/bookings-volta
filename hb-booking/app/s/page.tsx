@@ -16,7 +16,7 @@ const MESSAGES: Record<string, { text: string; warn?: boolean }> = {
   "error=name": { text: "Enter a first and last name.", warn: true },
 };
 
-export default function StaffPage(props: PageProps<"/staff">) {
+export default function StaffPage(props: PageProps<"/s">) {
   return (
     <main className="container page">
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -31,7 +31,7 @@ export default function StaffPage(props: PageProps<"/staff">) {
   );
 }
 
-async function StaffContent({ searchParams }: { searchParams: PageProps<"/staff">["searchParams"] }) {
+async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["searchParams"] }) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 60) : "";
   const memberId = Number(sp.member);
@@ -63,7 +63,7 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/staff"
         <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
           <section className="card section" aria-labelledby="find-title">
             <h2 id="find-title" className="section-title">1. Find the member</h2>
-            <form className="search-row" role="search" action="/staff">
+            <form className="search-row" role="search" action="/s">
               <label htmlFor="staff-q" className="visually-hidden">Member name</label>
               <input id="staff-q" name="q" type="search" className="input" defaultValue={q} placeholder="First or last name" />
               <button type="submit" className="btn btn-primary" aria-label="Search">
@@ -77,7 +77,7 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/staff"
                 {results.map((m) => (
                   <li key={m.id}>
                     <Link
-                      href={`/staff?q=${encodeURIComponent(q)}&member=${m.id}`}
+                      href={`/s?q=${encodeURIComponent(q)}&member=${m.id}`}
                       scroll={false}
                       className="member-option"
                       aria-current={picked?.id === m.id ? "true" : undefined}
