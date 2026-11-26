@@ -44,6 +44,9 @@ async function BookingContent({
           <br />
           {friendlyDay(booking.booking_date, now.date)}, {formatRange(booking.start_hour, booking.end_hour)}
         </p>
+        {booking.booked_by_name && (
+          <p style={{ margin: 0, color: "var(--text-muted)" }}>Booked for you by {booking.booked_by_name} (staff).</p>
+        )}
         {!cancelled && (
           <p className="lede">
             It&apos;s on the shop schedule, so nobody can book over you. Others see it as &ldquo;Booked&rdquo;, never your

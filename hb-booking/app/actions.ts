@@ -16,10 +16,10 @@ import {
   redeemSetupCode,
 } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import { canUse, getMachine, getMemberSignoffs, getOpeningHours } from "@/lib/data";
-import { int, qs, safeNext, str } from "@/lib/forms";
+import { placeBooking } from "@/lib/booking";
+import { getMemberSignoffs } from "@/lib/data";
 import { getTrainingTypes, joinRefusal } from "@/lib/training";
-import { isDate, shopNow, upcomingOpenDays, weekday } from "@/lib/time";
+import { int, qs, safeNext, str } from "@/lib/forms";
 
 // ---------- Sign in with member number + PIN ----------
 
@@ -75,37 +75,10 @@ export async function createBooking(form: FormData) {
 
   const machineId = str(form, "machine");
   const date = str(form, "date");
-  const start = int(form, "start");
-  const hours = int(form, "hours");
   const back = `/m/machines/${encodeURIComponent(machineId)}?day=${encodeURIComponent(date)}`;
-
-  const machine = await getMachine(machineId);
-  if (!machine) redirect("/m");
-  const opening = await getOpeningHours();
-  const now = shopNow();
-  const open = isDate(date) ? opening[weekday(date)] : undefined;
-
-  if (!open || !upcomingOpenDays(opening, 6, now).includes(date)) redirect(`${back}&error=day`);
-  if (!(hours >= 1 && hours <= machine.max_hours)) redirect(`${back}&error=length`);
-  if (!(start >= open.open && start + hours <= open.close)) redirect(`${back}&error=hours`);
-  if (date === now.date && start <= now.hour) redirect(`${back}&error=past`);
-  const allowed = canUse(machine, member, await getMemberSignoffs(member.id));
-  if (!allowed.ok) redirect(`${back}&error=${allowed.why}`);
-
-  let bookingId: number | null = null;
-  try {
-    const res = await pool.query<{ id: number }>(
-      `insert into bookings (machine_id, member_id, booking_date, start_hour, end_hour)
-       values ($1, $2, $3, $4, $5) returning id`,
-      [machine.id, member.id, date, start, start + hours],
-    );
-    bookingId = res.rows[0].id;
-  } catch (err) {
-    // 23P01 = exclusion violation: someone else booked an overlapping slot first.
-    if ((err as { code?: string }).code !== "23P01") throw err;
-  }
-  if (!bookingId) redirect(`${back}&error=taken`);
-  redirect(`/m/bookings/${bookingId}?new=1`);
+  const res = await placeBooking({ member, machineId, date, start: int(form, "start"), hours: int(form, "hours") });
+  if ("error" in res) redirect(res.error === "machine" ? "/m" : `${back}&error=${res.error}`);
+  redirect(`/m/bookings/${res.id}?new=1`);
 }
 
 export async function cancelBooking(form: FormData) {

@@ -187,7 +187,7 @@
 
   /* Hero band on the home page */
   .hero { background: var(--brand); color: var(--brand-contrast); padding-block: 8px 28px; }
-  .hero h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); font-weight: 700; max-width: 22ch; }
+  .hero h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); font-weight: 700; max-width: 32ch; }
   .hero p { margin: 8px 0 0; opacity: 0.92; max-width: 60ch; }
 
   /* Responsive two-column shells */
@@ -394,6 +394,12 @@
   .member-option[aria-current="true"] { border: 2px solid var(--ok); background: var(--ok-tint); }
   .member-option-name { font-weight: 600; }
   .member-option-meta { font-size: 13px; color: var(--text-muted); }
+  .member-option.is-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .member-panel {
+    display: flex; flex-direction: column; gap: 16px; padding: 16px;
+    border: 2px solid var(--ok); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md);
+    background: var(--surface);
+  }
 
   /* Day board (desktop/tablet overview: machines × hours) */
   .board-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }

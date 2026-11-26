@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createSetupCode, isMemberNo, normalizeMemberNo, requireStaff } from "@/lib/auth";
+import { placeBooking } from "@/lib/booking";
 import { pool } from "@/lib/db";
 import { getMember, getSignoffTypes } from "@/lib/data";
 import { isRole } from "@/lib/roles";
@@ -16,27 +17,31 @@ import { isDate } from "@/lib/time";
 export async function addSignoff(form: FormData) {
   await requireStaff();
   const memberId = int(form, "memberId");
-  const type = str(form, "type");
+  const q = str(form, "q").slice(0, 60);
   const by = str(form, "signedOffBy").slice(0, 60) || "Walt";
   const trainedOn = str(form, "trainedOn");
+  const back = (extra: Record<string, string | number>) => `/s${qs({ q, member: memberId, ...extra })}`;
   const member = await getMember(memberId);
   const types = await getSignoffTypes();
-  const picked = types.find((t) => t.id === type);
-  if (!member || !picked) redirect(`/s?member=${memberId}&error=invalid`);
+  const wanted = new Set(form.getAll("type").map(String));
+  const picked = types.filter((t) => wanted.has(t.id));
+  if (!member || picked.length === 0) redirect(back({ error: "invalid" }));
   // Youth members can't be signed off on the laser, CNC or saw until they're 18.
-  if (member.is_youth && picked.adults_only) redirect(`/s?member=${memberId}&error=youth`);
+  if (member.is_youth && picked.some((t) => t.adults_only)) redirect(back({ error: "youth" }));
 
   const res = await pool.query(
     `insert into signoffs (member_id, signoff_type, signed_off_by, trained_on, source)
-     values ($1, $2, $3, $4, 'app') on conflict (member_id, signoff_type) do nothing`,
-    [member.id, type, by, isDate(trainedOn) ? trainedOn : null],
+     select $1, unnest($2::text[]), $3, $4, 'app'
+     on conflict (member_id, signoff_type) do nothing`,
+    [member.id, picked.map((t) => t.id), by, isDate(trainedOn) ? trainedOn : null],
   );
-  // Signed off now, so they come off the waiting list for that machine.
+  // Signed off now, so they come off the waiting list for those machines.
   await pool.query(
-    "update waitlist set removed_at = now(), removed_why = 'trained' where member_id = $1 and signoff_type = $2 and removed_at is null",
-    [member.id, type],
+    `update waitlist set removed_at = now(), removed_why = 'trained'
+     where member_id = $1 and signoff_type = any($2::text[]) and removed_at is null`,
+    [member.id, picked.map((t) => t.id)],
   );
-  redirect(`/s?added=${res.rowCount ? "1" : "exists"}`);
+  redirect(back({ added: res.rowCount ?? 0 }));
 }
 
 export async function removeSignoff(form: FormData) {
@@ -118,4 +123,43 @@ export async function setRole(form: FormData) {
 
   await pool.query("update members set role = nullif($2, ''), is_staff = ($2 <> '') where id = $1", [memberId, role]);
   redirect(back("role-saved"));
+}
+
+// ---------- Booking for a member (phone requests) ----------
+
+const BOOK_ERRORS = new Set(["machine", "day", "length", "hours", "past", "signoff", "youth", "taken"]);
+
+/** Staff book a machine for a member who phoned or asked at the desk. Same rules as members booking themselves. */
+export async function bookForMember(form: FormData) {
+  const me = await requireStaff("/s/book", "book");
+  const memberId = int(form, "memberId");
+  const machineId = str(form, "machine");
+  const date = str(form, "date");
+  const q = str(form, "q").slice(0, 60);
+  const back = (extra: Record<string, string | number>) =>
+    `/s/book${qs({ q, member: memberId, machine: machineId, day: date, ...extra })}`;
+  const member = await getMember(memberId);
+  if (!member || member.status !== "active") redirect(back({ error: "member" }));
+  const res = await placeBooking({
+    member,
+    machineId,
+    date,
+    start: int(form, "start"),
+    hours: int(form, "hours"),
+    bookedBy: me.id,
+  });
+  if ("error" in res) redirect(back({ error: BOOK_ERRORS.has(res.error) ? res.error : "invalid" }));
+  redirect(`/s/book${qs({ q, member: memberId, booked: res.id })}`);
+}
+
+/** Staff cancel a member's upcoming booking (they phoned to say they can't come). */
+export async function cancelForMember(form: FormData) {
+  await requireStaff("/s/book", "book");
+  const memberId = int(form, "memberId");
+  const q = str(form, "q").slice(0, 60);
+  await pool.query(
+    "update bookings set cancelled_at = now() where id = $1 and member_id = $2 and cancelled_at is null",
+    [int(form, "bookingId"), memberId],
+  );
+  redirect(`/s/book${qs({ q, member: memberId, cancelled: 1 })}`);
 }

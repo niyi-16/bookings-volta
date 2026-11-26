@@ -31,13 +31,21 @@ npm run dev                 # http://localhost:3000
 | Role | Who | Can |
 | --- | --- | --- |
 | Admin | Hannah | Everything below, plus assign staff roles and download exports |
-| Coordinator | Theo | Sign-offs, register members, member numbers and youth flag, setup codes |
+| Coordinator | Theo | Sign-offs, booking for members (phone or desk), register members, member numbers and youth flag, setup codes |
 | Trainer | A volunteer | Add and undo sign-offs only |
 
 - **Assigning roles:** admins assign them on `/s/members` (pick a member, then "Staff role"). Nobody can change their own role, so there's always an admin left.
 - **Adding staff from the command line:** `npm run staff:add -- <number> [First] [Last] [--role=coordinator]`. The default role is admin.
 - **Server-side checks:** every staff page and action checks the role on the server (`requireStaff(next, permission)`), not just the menu.
 - **Older accounts:** staff accounts made before roles existed become admins when `db:setup` runs.
+
+## Booking for a member
+
+`/s/book` (coordinator and admin) lets staff book or cancel for a member who phones or asks at the desk.
+
+- **Not real impersonation:** staff never sign in as the member.
+- **Same rules:** the booking goes through the same `placeBooking()` checks as a member's own booking (`lib/booking.ts`): sign-off, youth, opening hours, max length, no double-booking.
+- **Recorded:** `bookings.booked_by` holds the staff member's id. The member's booking page says "Booked for you by …", and the bookings export has a "Booked by" column.
 
 ## Training waiting list
 
@@ -81,6 +89,7 @@ The files hold names, so they're only served to admins, never cached, and cells 
 | `/m/machines/[id]/confirm` | Member | Summary + safety rules, confirm |
 | `/m/bookings/[id]` | Member | Confirmation, cancel |
 | `/s` | Any staff role | Add and undo sign-offs (search by name or member number) |
+| `/s/book` | Coordinator, Admin | Book or cancel a machine for a member who phoned in |
 | `/s/training` | Coordinator, Admin | Training lists in order: book places at the next Saturday, clear them, remove people |
 | `/s/members` | Coordinator, Admin | Register members, set member number and youth flag, make setup codes. Admin: staff roles |
 | `/s/export` | Admin | Download CSVs: members and sign-offs, every sign-off, bookings |

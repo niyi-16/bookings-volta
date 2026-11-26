@@ -13,7 +13,7 @@
 | Role | Who | Can |
 |---|---|---|
 | Admin | Hannah | Everything, plus give or change staff roles and download exports |
-| Coordinator | Theo | Add sign-offs, register members, make setup codes |
+| Coordinator | Theo | Add sign-offs, book for members who phone in, register members, make setup codes |
 | Trainer | A volunteer who helps with sign-offs | Add sign-offs only |
 
 - **Hannah sets roles** on **Members and PINs**: pick the person, choose their staff role, and save.
@@ -46,12 +46,24 @@
 ## Theo: adding a sign-off from Walt's card
 
 1. Open the staff page on your phone. It opens on **Sign-offs**.
-2. Search by member number or name, and tap the member.
-3. Pick the machine, check the date and trainer, and tap **Add sign-off**.
+2. Search by member number or name, and tap the member. Their sign-off form opens right under their name. Tap them again to close it.
+3. Tick every machine on the card (one or more), check the date and trainer, and tap **Add sign-offs**. Machines they already have are ticked and greyed out.
 
 **If you make a mistake,** tap **Undo** next to it under "Added in the app".
 
 The app won't let you sign off a youth member on the laser, CNC or saw.
+
+## Booking for a member who phones or asks at the desk
+
+Coordinators and admins can do this.
+
+1. Go to **Book for a member** and search for the member's number or name. Tap them to open their row.
+2. Their upcoming bookings show at the top. Tap **Cancel** on one if they can't make it.
+3. Tap the machine. Machines they aren't signed off on are greyed out.
+4. Pick the day, the start time and how long, then tap **Book for [name]**.
+5. Read the time back to them. On the laser after 6 PM, remind them about the second person.
+
+The member sees it in their account as "Booked for you by [your first name]". The **Bookings** export shows who made each booking.
 
 ## Making a setup code (new member or forgotten PIN)
 
@@ -114,14 +126,14 @@ Ideally this happens on a call with Dasil.
 | The page won't load | Check the hosting dashboard: [link]. Free plans can pause after a quiet spell, and the first visit after that is slow. |
 | A member says they're trained but can't book | Search for them on **Sign-offs**. If Walt's card never got typed in, add it. |
 | A member forgot their PIN | Make them a new setup code. |
-| Someone is booked but never shows up | After 15 minutes the slot is theirs to lose. Staff can't cancel other people's bookings in the app yet. |
+| Someone is booked but never shows up | After 15 minutes the slot is theirs to lose. Staff can cancel it on **Book for a member**. |
 
 ## Known limits
 
 - **It can't stop someone who never books.** Theo asking "are you booked?" still matters.
 - **Check-in at the machine (a QR code on each machine) isn't built yet.** It's designed, and it's the next step for the insurance answer.
 - **It doesn't record whether a youth member's parent is in the building.**
-- **Some things still have to be done in the database:** deleting a member, and staff cancelling someone else's booking.
+- **Deleting a member still has to be done in the database.**
 
 ## Also worth doing
 

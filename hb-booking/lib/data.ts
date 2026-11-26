@@ -113,9 +113,12 @@ export async function getUpcomingBookingsFor(memberId: number, today: string, ho
 }
 
 export async function getBooking(id: number) {
-  const rows = await query<Booking & { machine_name: string; not_alone_from: number | null; cancelled_at: string | null }>(
-    `select ${BOOKING_COLS}, mc.name as machine_name, mc.not_alone_from, b.cancelled_at
+  const rows = await query<
+    Booking & { machine_name: string; not_alone_from: number | null; cancelled_at: string | null; booked_by_name: string | null }
+  >(
+    `select ${BOOKING_COLS}, mc.name as machine_name, mc.not_alone_from, b.cancelled_at, bb.first_name as booked_by_name
      from bookings b join members m on m.id = b.member_id join machines mc on mc.id = b.machine_id
+     left join members bb on bb.id = b.booked_by and b.booked_by <> b.member_id
      where b.id = $1`,
     [id],
   );

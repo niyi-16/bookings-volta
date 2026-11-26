@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { logout, signIn } from "@/app/actions";
 import { currentMember, demoLogin } from "@/lib/auth";
 import { fullName } from "@/lib/data";
+import { ROLES } from "@/lib/roles";
 import { safeNext } from "@/lib/forms";
 
 export const metadata = { title: "Sign in" };
@@ -40,10 +41,16 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/m/logi
         <div className="card summary">
           <div className="summary-row"><span style={{ color: "var(--text-muted)" }}>Name</span><strong>{fullName(member)}</strong></div>
           <div className="summary-row"><span style={{ color: "var(--text-muted)" }}>Member number</span><strong>{member.member_no ?? "None yet"}</strong></div>
-          {member.is_staff && <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>Staff</span>}
+          {member.role && (
+            <>
+              <div className="summary-row"><span style={{ color: "var(--text-muted)" }}>Staff role</span><strong>{ROLES[member.role].label}</strong></div>
+              <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>{ROLES[member.role].about}</span>
+            </>
+          )}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <Link href="/m" className="btn btn-primary btn-lg">Book a machine</Link>
+          {member.role && <Link href="/s" className="btn btn-secondary btn-block">Staff pages</Link>}
           <form action={logout}>
             <button type="submit" className="btn btn-secondary btn-block">Sign out</button>
           </form>

@@ -82,18 +82,22 @@ async function bookings() {
     last_name: string;
     signed_off: boolean;
     cancelled: string | null;
+    booked_by: string | null;
   }>(
     `select b.booking_date, b.start_hour, b.end_hour, mc.name as machine, m.member_no, m.first_name, m.last_name,
             (mc.signoff_type is null or exists (
                select 1 from signoffs s where s.member_id = b.member_id and s.signoff_type = mc.signoff_type)) as signed_off,
-            to_char(b.cancelled_at, 'YYYY-MM-DD') as cancelled
+            to_char(b.cancelled_at, 'YYYY-MM-DD') as cancelled,
+            case when b.booked_by is null or b.booked_by = b.member_id then 'Member'
+                 else 'Staff: ' || bb.first_name || ' ' || bb.last_name end as booked_by
      from bookings b join members m on m.id = b.member_id join machines mc on mc.id = b.machine_id
+     left join members bb on bb.id = b.booked_by
      where b.booking_date >= current_date - interval '12 months'
      order by b.booking_date, b.start_hour`,
   );
   const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
   return toCsv(
-    ["Date", "Start", "End", "Machine", "Member number", "First name", "Last name", "Signed off on it now", "Cancelled on"],
+    ["Date", "Start", "End", "Machine", "Member number", "First name", "Last name", "Signed off on it now", "Cancelled on", "Booked by"],
     rows.map((r) => [
       r.booking_date,
       hh(r.start_hour),
@@ -104,6 +108,7 @@ async function bookings() {
       r.last_name,
       yes(r.signed_off),
       r.cancelled,
+      r.booked_by,
     ]),
   );
 }

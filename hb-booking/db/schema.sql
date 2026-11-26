@@ -139,6 +139,9 @@ alter table members add column if not exists role text check (role in ('admin', 
 -- Staff made before roles existed become admins, so someone can still assign roles.
 update members set role = 'admin' where is_staff and role is null;
 
+-- Staff booking for a member who phoned in: who made the booking (null = the member did).
+alter table bookings add column if not exists booked_by integer references members(id) on delete set null;
+
 -- ---------- Training waiting list ----------
 -- Walt trains a few people from the list on one Saturday a month, in list order.
 -- training_saturday: which Saturday of the month (1 = first). Null = no waiting list

@@ -2,16 +2,16 @@
 
 export const ROLES = {
   admin: { label: "Admin", about: "Everything, plus staff roles and exports" },
-  coordinator: { label: "Coordinator", about: "Sign-offs, members and setup codes" },
+  coordinator: { label: "Coordinator", about: "Sign-offs, members, setup codes and booking for members" },
   trainer: { label: "Trainer", about: "Add sign-offs only" },
 } as const;
 
 export type Role = keyof typeof ROLES;
-export type Permission = "signoffs" | "members" | "export" | "roles";
+export type Permission = "signoffs" | "members" | "book" | "export" | "roles";
 
 const PERMISSIONS: Record<Role, readonly Permission[]> = {
-  admin: ["signoffs", "members", "export", "roles"],
-  coordinator: ["signoffs", "members"],
+  admin: ["signoffs", "members", "book", "export", "roles"],
+  coordinator: ["signoffs", "members", "book"],
   trainer: ["signoffs"],
 };
 
