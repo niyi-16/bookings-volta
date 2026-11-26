@@ -129,3 +129,12 @@ create index if not exists setup_codes_member_idx on setup_codes (member_id, cre
 alter table signoff_types add column if not exists adults_only boolean not null default false;
 -- From this hour, nobody runs the machine alone (Theo's laser rule since the March fire).
 alter table machines add column if not exists not_alone_from smallint check (not_alone_from between 0 and 24);
+
+-- ---------- Staff roles ----------
+-- admin:       everything, plus staff roles and the exports (Hannah)
+-- coordinator: sign-offs, members and setup codes (Theo)
+-- trainer:     add sign-offs only
+-- No role = an ordinary member. is_staff is kept in step with role for older code.
+alter table members add column if not exists role text check (role in ('admin', 'coordinator', 'trainer'));
+-- Staff made before roles existed become admins, so someone can still assign roles.
+update members set role = 'admin' where is_staff and role is null;

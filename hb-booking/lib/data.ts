@@ -1,5 +1,6 @@
 import "server-only";
 import { query } from "./db";
+import type { Role } from "./roles";
 import type { OpeningHours } from "./time";
 
 export type Machine = {
@@ -34,9 +35,10 @@ export type Member = {
   is_youth: boolean;
   has_pin: boolean;
   status: string;
+  role: Role | null;
 };
 
-const MEMBER_COLS = "m.id, m.first_name, m.last_name, m.member_no, m.is_youth, (m.pin_hash is not null) as has_pin, m.status";
+const MEMBER_COLS = "m.id, m.first_name, m.last_name, m.member_no, m.is_youth, (m.pin_hash is not null) as has_pin, m.status, m.role";
 
 export function displayName(m: { first_name: string; last_name: string }) {
   const initial = m.last_name.trim().replace(/\.$/, "").charAt(0);

@@ -28,7 +28,11 @@ A web page that works on any phone.
 
 - **Anyone with the link, including the public:** which times are free or booked, and the machine rules. No names and no member numbers.
 - **A signed-in member:** their own bookings and their own sign-offs. Other people's bookings only show as "Booked".
-- **Staff (Theo and Hannah):** members' names, member numbers and sign-offs, on staff pages that need a staff sign-in.
+- **Staff, by role:** members' names, member numbers and sign-offs, on staff pages that need a staff sign-in.
+  - **Trainers** can only add sign-offs.
+  - **Coordinators (Theo)** can also register members and make setup codes.
+  - **Admins (Hannah)** can also give staff roles and download the lists.
+- **Exports:** only admins can download the member, sign-off and booking lists as spreadsheet files. A downloaded file is then on that person's computer, so it should be kept like the member list is today.
 - **Whoever holds the hosting account:** the database itself. Today that is [Dasil Adam's own account, test data only]. After a yes, it should be an account Harbourside owns.
 
 ## Where it lives

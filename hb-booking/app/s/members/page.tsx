@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { registerMember, updateMember } from "../actions";
+import { registerMember, setRole, updateMember } from "../actions";
 import { Check, Search } from "@/components/icons";
 import { SetupCodeForm } from "@/components/setup-code-form";
 import { StaffNav } from "@/components/staff-nav";
 import { requireStaff } from "@/lib/auth";
 import { fullName, getMember, searchMembers } from "@/lib/data";
+import { can, ROLES } from "@/lib/roles";
 
 export const metadata = { title: "Members and PINs" };
 
 const MESSAGES: Record<string, { text: string; warn?: boolean }> = {
   registered: { text: "Registered. Now make them a setup code so they can pick a PIN." },
   saved: { text: "Saved." },
+  "role-saved": { text: "Staff role saved. It applies the next time they open a page." },
+  "own-role": { text: "You can't change your own staff role. Ask another admin.", warn: true },
+  "bad-role": { text: "Pick one of the staff roles.", warn: true },
   "number-taken": { text: "Another member already has that member number.", warn: true },
   "bad-number": { text: "Member numbers are up to 12 letters, numbers or dashes.", warn: true },
   "error=number": { text: "Enter their member number. It's on their membership card.", warn: true },
@@ -35,7 +39,7 @@ export default function MembersPage(props: PageProps<"/s/members">) {
 }
 
 async function MembersContent({ searchParams }: { searchParams: PageProps<"/s/members">["searchParams"] }) {
-  await requireStaff("/s/members");
+  const me = await requireStaff("/s/members", "members");
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const q = one("q").slice(0, 60);
@@ -51,7 +55,7 @@ async function MembersContent({ searchParams }: { searchParams: PageProps<"/s/me
 
   return (
     <>
-      <StaffNav current="members" />
+      <StaffNav current="members" role={me.role} />
       {message && <p className={`toast${message.warn ? " toast--warn" : ""}`} role="status">{message.text}</p>}
 
       <div className="split split--wide-aside">
@@ -82,6 +86,7 @@ async function MembersContent({ searchParams }: { searchParams: PageProps<"/s/me
                         <span className="member-option-meta">
                           {m.member_no ? `No. ${m.member_no}` : "No member number"}
                           {m.is_youth ? " · youth" : ""} · {m.has_pin ? "has a PIN" : "no PIN yet"}
+                          {m.role ? ` · ${ROLES[m.role].label}` : ""}
                         </span>
                       </span>
                       {picked?.id === m.id && <Check size={18} />}
@@ -114,6 +119,39 @@ async function MembersContent({ searchParams }: { searchParams: PageProps<"/s/me
                 </p>
                 <SetupCodeForm key={picked.id} memberId={picked.id} name={picked.first_name} />
               </div>
+              {can(me.role, "roles") && (
+                <form
+                  action={setRole}
+                  style={{ borderTop: "1px solid var(--border)", paddingTop: 16, display: "flex", flexDirection: "column", gap: 10 }}
+                >
+                  <input type="hidden" name="memberId" value={picked.id} />
+                  <fieldset className="field" style={{ border: 0, margin: 0, padding: 0 }} disabled={picked.id === me.id}>
+                    <legend className="label" style={{ marginBottom: 6 }}>Staff role</legend>
+                    {[["", "None", "Ordinary member, no staff pages"] as const, ...Object.entries(ROLES).map(([id, r]) => [id, r.label, r.about] as const)].map(
+                      ([id, label, about]) => (
+                        <label key={id || "none"} style={{ display: "flex", gap: 10, alignItems: "flex-start", minHeight: 44 }}>
+                          <input
+                            type="radio"
+                            name="role"
+                            value={id}
+                            defaultChecked={(picked.role ?? "") === id}
+                            style={{ width: 20, height: 20, margin: "2px 0 0", flex: "none" }}
+                          />
+                          <span>
+                            <strong>{label}</strong>
+                            <span style={{ display: "block", fontSize: 14, color: "var(--text-muted)" }}>{about}</span>
+                          </span>
+                        </label>
+                      ),
+                    )}
+                  </fieldset>
+                  {picked.id === me.id ? (
+                    <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>This is you. Another admin has to change your role.</p>
+                  ) : (
+                    <button type="submit" className="btn btn-secondary">Save role</button>
+                  )}
+                </form>
+              )}
             </section>
           )}
         </div>

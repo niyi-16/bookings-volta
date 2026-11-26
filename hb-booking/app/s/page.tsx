@@ -15,6 +15,7 @@ const MESSAGES: Record<string, { text: string; warn?: boolean }> = {
   "added=exists": { text: "They already had that sign-off.", warn: true },
   "removed=1": { text: "Sign-off removed." },
   "error=invalid": { text: "Pick a member and a machine.", warn: true },
+  "error=role": { text: "Your staff role doesn't include that page. Ask an admin (Hannah) if you need it.", warn: true },
   "error=youth": { text: "Youth members can't be signed off on the laser, CNC or saw until they're 18.", warn: true },
 };
 
@@ -34,7 +35,7 @@ export default function StaffPage(props: PageProps<"/s">) {
 }
 
 async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["searchParams"] }) {
-  await requireStaff();
+  const me = await requireStaff();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 60) : "";
   const memberId = Number(sp.member);
@@ -58,7 +59,7 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["s
 
   return (
     <>
-      <StaffNav current="signoffs" />
+      <StaffNav current="signoffs" role={me.role} />
       {message && (
         <p className={`toast${message.warn ? " toast--warn" : ""}`} role="status">{message.text}</p>
       )}

@@ -1,14 +1,22 @@
 import Link from "next/link";
+import { can, type Role } from "@/lib/roles";
 
-export function StaffNav({ current }: { current: "signoffs" | "members" }) {
+/** Staff sections, showing only the ones this staff member's role allows. */
+export function StaffNav({ current, role }: { current: "signoffs" | "members" | "export"; role: Role | null }) {
+  const tabs = [
+    { id: "signoffs", href: "/s", label: "Sign-offs", show: can(role, "signoffs") },
+    { id: "members", href: "/s/members", label: "Members and PINs", show: can(role, "members") },
+    { id: "export", href: "/s/export", label: "Export", show: can(role, "export") },
+  ] as const;
   return (
-    <nav className="pills" aria-label="Staff sections" style={{ maxWidth: 480 }}>
-      <Link href="/s" className="pill" aria-current={current === "signoffs" ? "true" : undefined}>
-        Sign-offs
-      </Link>
-      <Link href="/s/members" className="pill" aria-current={current === "members" ? "true" : undefined}>
-        Members and PINs
-      </Link>
+    <nav className="pills" aria-label="Staff sections" style={{ maxWidth: 560 }}>
+      {tabs
+        .filter((t) => t.show)
+        .map((t) => (
+          <Link key={t.id} href={t.href} className="pill" aria-current={current === t.id ? "true" : undefined}>
+            {t.label}
+          </Link>
+        ))}
     </nav>
   );
 }

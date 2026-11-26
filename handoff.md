@@ -8,6 +8,17 @@
 - **Staff pages:** [link]/s. Theo and Hannah sign in the same way, and a staff account also sees these pages.
 - **Where the data lives:** a Postgres database at [hosting provider]. The page is hosted at [hosting provider]. Both are on free plans with no card. The account is held by [name].
 
+## Staff roles
+
+| Role | Who | Can |
+|---|---|---|
+| Admin | Hannah | Everything, plus give or change staff roles and download exports |
+| Coordinator | Theo | Add sign-offs, register members, make setup codes |
+| Trainer | A volunteer who helps with sign-offs | Add sign-offs only |
+
+- **Hannah sets roles** on **Members and PINs**: pick the person, choose their staff role, and save.
+- **Nobody can change their own role,** so there's always at least one admin.
+
 ## Who does what
 
 | Person | Job | How often |
@@ -54,11 +65,23 @@ The app won't let you sign off a youth member on the laser, CNC or saw.
 - **Member turns 18:** untick "Youth member". They can then go on a training list for the laser, CNC or saw.
 - **Member leaves:** their record has to be deleted in the database for now. There's no button for it yet. Ask [whoever holds the hosting account].
 
+## Hannah: exports
+
+On **Export** (admins only), download:
+
+- **Members and sign-offs:** one row per member.
+- **Every sign-off:** one row per sign-off.
+- **Bookings:** the last 12 months.
+
+They open in Excel or Google Sheets. They hold member names, so keep them like the member list: on your own computer, not posted or forwarded, and delete old copies.
+
 ## Hannah: answering the insurer
 
 Every booking is checked against the sign-off list before it's accepted, and nobody who isn't signed off can book a machine. A short answer for the renewal form:
 
 > "Members book the laser, CNC and table saw in an app that only accepts bookings from members signed off on that machine. Youth members can't book those machines at all."
+
+The **Bookings** export backs this up: every booking, with whether the member is signed off on that machine.
 
 ## Moving it to Harbourside's own account (after the board says yes)
 
@@ -69,7 +92,7 @@ Ideally this happens on a call with Dasil.
 3. **Set up the tables.** Run `npm run db:setup`.
 4. **Add the people.**
    - Add the real members and sign-offs, using Hannah's member list for the member numbers.
-   - Make staff accounts with `npm run staff:add -- <member number> <First> <Last>`.
+   - Make Hannah the first admin with `npm run staff:add -- <member number> <First> <Last>`. She can then give everyone else their role in the app.
 5. **Turn the demo off.** Remove `DEMO_MEMBER_NO` and `DEMO_PIN` so the demo login disappears.
 6. **Close the test copy.** Ask Dasil to delete it.
 

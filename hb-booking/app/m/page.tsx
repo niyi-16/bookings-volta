@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { DayTabs } from "@/components/day-tabs";
 import { Calendar, Check, ChevronRight, Lock } from "@/components/icons";
@@ -25,6 +26,7 @@ export default function Home(props: PageProps<"/m">) {
 }
 
 async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["searchParams"] }) {
+  await connection();
   const sp = await searchParams;
   // Anyone can see free and booked times without signing in. No names are ever shown.
   const member = await currentMember();

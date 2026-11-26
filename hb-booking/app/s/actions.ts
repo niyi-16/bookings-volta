@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createSetupCode, isMemberNo, normalizeMemberNo, requireStaff } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { getMember, getSignoffTypes } from "@/lib/data";
+import { isRole } from "@/lib/roles";
 import { int, qs, str, type SetupCodeState } from "@/lib/forms";
 import { isDate } from "@/lib/time";
 
@@ -43,7 +44,7 @@ export async function removeSignoff(form: FormData) {
 
 /** Register a new member. Active right away; they pick a PIN with a setup code. */
 export async function registerMember(form: FormData) {
-  await requireStaff("/s/members");
+  await requireStaff("/s/members", "members");
   const memberNo = normalizeMemberNo(str(form, "memberNo"));
   const first = str(form, "firstName").slice(0, 60);
   const last = str(form, "lastName").slice(0, 60);
@@ -68,7 +69,7 @@ export async function registerMember(form: FormData) {
 
 /** Set a member's number and youth flag (members imported from the binder have no number yet). */
 export async function updateMember(form: FormData) {
-  await requireStaff("/s/members");
+  await requireStaff("/s/members", "members");
   const memberId = int(form, "memberId");
   const memberNo = normalizeMemberNo(str(form, "memberNo"));
   const youth = str(form, "youth") === "on";
@@ -90,10 +91,26 @@ export async function updateMember(form: FormData) {
 
 /** A one-time setup code so the member can pick a PIN (first time, or after forgetting it). */
 export async function makeSetupCode(_prev: SetupCodeState, form: FormData): Promise<SetupCodeState> {
-  await requireStaff("/s/members");
+  await requireStaff("/s/members", "members");
   const member = await getMember(int(form, "memberId"));
   if (!member) return { error: "Pick a member first." };
   if (!member.member_no) return { error: "Add their member number first, so they can sign in with it." };
   const code = await createSetupCode(member.id);
   return { code, memberNo: member.member_no, name: member.first_name };
+}
+
+// ---------- Staff roles (admins only) ----------
+
+/** Give a member a staff role, change it, or take it away (empty = ordinary member). */
+export async function setRole(form: FormData) {
+  const me = await requireStaff("/s/members", "roles");
+  const memberId = int(form, "memberId");
+  const role = str(form, "role");
+  const back = (key: string) => `/s/members${qs({ member: memberId, [key]: 1 })}`;
+  // You can't change your own role, so there is always at least one admin left.
+  if (memberId === me.id) redirect(back("own-role"));
+  if (role !== "" && !isRole(role)) redirect(back("bad-role"));
+
+  await pool.query("update members set role = nullif($2, ''), is_staff = ($2 <> '') where id = $1", [memberId, role]);
+  redirect(back("role-saved"));
 }

@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { query } from "./db";
+import { can, type Permission, type Role } from "./roles";
 
 // Members sign in with their member number and a 4-digit PIN. No email is stored or sent.
 // A 4-digit PIN is only safe with a lock: 5 wrong tries locks the account for 15 minutes.
@@ -26,9 +27,11 @@ export type Account = {
   is_youth: boolean;
   status: "unverified" | "pending" | "active" | "rejected";
   is_staff: boolean;
+  role: Role | null;
 };
 
-const ACCOUNT_COLS = "m.id, m.first_name, m.last_name, m.member_no, m.is_youth, m.status, m.is_staff";
+const ACCOUNT_COLS =
+  "m.id, m.first_name, m.last_name, m.member_no, m.is_youth, m.status, (m.role is not null) as is_staff, m.role";
 
 function hash(value: string) {
   return createHash("sha256")
@@ -124,6 +127,7 @@ export async function checkPin(memberNo: string, pin: string): Promise<PinResult
     is_youth: row.is_youth,
     status: row.status,
     is_staff: row.is_staff,
+    role: row.role,
   };
   return { ok: true, account };
 }
@@ -217,10 +221,12 @@ export async function requireMember(next: string) {
   return member;
 }
 
-export async function requireStaff(next = "/s") {
+/** A signed-in staff member whose role allows `permission`; anyone else is sent away. */
+export async function requireStaff(next = "/s", permission: Permission = "signoffs") {
   const member = await currentMember();
   if (!member) redirect(`/m/login?next=${encodeURIComponent(next)}`);
   if (!member.is_staff) redirect("/m?error=staff");
+  if (!can(member.role, permission)) redirect("/s?error=role");
   return member;
 }
 

@@ -9,7 +9,7 @@ cp .env.example .env        # Postgres details and AUTH_SECRET (escape "$" as "\
 npm install
 npm run db:setup            # creates/updates tables, machines, rules and opening hours (safe to re-run)
 npm run db:demo             # made-up members for testing and the Friday demo (safe to re-run)
-npm run staff:add -- 9001 Theo Okafor   # first staff account; prints a setup code for their PIN
+npm run staff:add -- 9001 Hannah Petrie   # first staff account (admin); prints a setup code for their PIN
 npm run dev                 # http://localhost:3000
 ```
 
@@ -23,7 +23,30 @@ npm run dev                 # http://localhost:3000
 - **"Keep me signed in on this phone"** lasts 90 days. Unticked, the session ends when the browser closes (at most 12 hours).
 - **First time, or a forgotten PIN:** staff make a one-time **setup code** on `/s/members` (6 characters, 7 days, 5 tries). The member enters it at `/m/setup` with their member number and picks a PIN. Setting a PIN signs them out everywhere else.
 - **PINs like 1234 or 0000 are refused.**
-- **Staff are members with `is_staff`.** They sign in the same way and also see `/s`.
+- **Staff are members with a `role`.** They sign in the same way and also see `/s`.
+
+## Staff roles
+
+| Role | Who | Can |
+| --- | --- | --- |
+| Admin | Hannah | Everything below, plus assign staff roles and download exports |
+| Coordinator | Theo | Sign-offs, register members, member numbers and youth flag, setup codes |
+| Trainer | A volunteer | Add and undo sign-offs only |
+
+- **Assigning roles:** admins assign them on `/s/members` (pick a member, then "Staff role"). Nobody can change their own role, so there's always an admin left.
+- **Adding staff from the command line:** `npm run staff:add -- <number> [First] [Last] [--role=coordinator]`. The default role is admin.
+- **Server-side checks:** every staff page and action checks the role on the server (`requireStaff(next, permission)`), not just the menu.
+- **Older accounts:** staff accounts made before roles existed become admins when `db:setup` runs.
+
+## Exports (admins only)
+
+`/s/export` has three CSV downloads, which open in Excel, Numbers or Google Sheets:
+
+- **Members and sign-offs:** one row per member.
+- **Every sign-off:** one row per sign-off.
+- **Bookings:** the last 12 months, with whether the member is signed off on that machine.
+
+The files hold names, so they're only served to admins, never cached, and cells that look like spreadsheet formulas are neutralised.
 - **Demo login:** set `DEMO_MEMBER_NO` and `DEMO_PIN` (from `npm run db:demo`) and the sign-in page shows them. Remove both before real members use the app.
 
 ## Shop rules in the app
@@ -42,8 +65,9 @@ npm run dev                 # http://localhost:3000
 | `/m/setup` | Member | Pick a PIN with a setup code |
 | `/m/machines/[id]/confirm` | Member | Summary + safety rules, confirm |
 | `/m/bookings/[id]` | Member | Confirmation, cancel |
-| `/s` | Staff | Add and undo sign-offs (search by name or member number) |
-| `/s/members` | Staff | Register members, set member number and youth flag, make setup codes |
+| `/s` | Any staff role | Add and undo sign-offs (search by name or member number) |
+| `/s/members` | Coordinator, Admin | Register members, set member number and youth flag, make setup codes. Admin: staff roles |
+| `/s/export` | Admin | Download CSVs: members and sign-offs, every sign-off, bookings |
 
 ## How it's built
 
