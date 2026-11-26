@@ -61,6 +61,15 @@ async function ConfirmContent({
           <li><Clock size={20} />Come on time. If you&apos;re 15 minutes late, the slot opens up for someone else.</li>
           <li><Alert size={20} />Never leave a running machine unattended.</li>
           {machine.safety_note && <li><Ban size={20} />{machine.safety_note}</li>}
+          {machine.not_alone_from !== null && start + hours > machine.not_alone_from && (
+            <li>
+              <Alert size={20} />
+              <span>
+                <strong>Your time runs past {formatRange(machine.not_alone_from)}.</strong> From then, a second person
+                signed off on the {machine.name.toLowerCase()}, or Theo, must be at the machine with you.
+              </span>
+            </li>
+          )}
         </ul>
       </section>
 

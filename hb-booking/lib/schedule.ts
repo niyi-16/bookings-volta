@@ -1,8 +1,5 @@
 import type { Booking } from "./data";
-import { displayName } from "./data";
 import { formatRange, hoursBetween } from "./time";
-
-export const SHOW_NAMES = process.env.SHOW_BOOKER_NAMES !== "false";
 
 export type SlotState = "free" | "mine" | "booked" | "past";
 
@@ -41,6 +38,7 @@ export function freeRanges(slots: Slot[]) {
   return ranges;
 }
 
-export function bookedLabel(b: Booking) {
-  return SHOW_NAMES ? `Booked · ${displayName(b)}` : "Booked";
+/** Member pages never show who booked: the board asked for no names on pages anyone can open. */
+export function bookedLabel() {
+  return "Booked";
 }

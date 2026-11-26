@@ -45,7 +45,16 @@ async function BookingContent({
           {friendlyDay(booking.booking_date, now.date)}, {formatRange(booking.start_hour, booking.end_hour)}
         </p>
         {!cancelled && (
-          <p className="lede">It&apos;s on the shop schedule, so nobody can book over you.</p>
+          <p className="lede">
+            It&apos;s on the shop schedule, so nobody can book over you. Others see it as &ldquo;Booked&rdquo;, never your
+            name.
+          </p>
+        )}
+        {!cancelled && booking.not_alone_from !== null && booking.end_hour > booking.not_alone_from && (
+          <p className="notice notice-brand" style={{ margin: 0, display: "block", textAlign: "left" }}>
+            <strong>From {formatRange(booking.not_alone_from)}:</strong> a second person signed off on the{" "}
+            {booking.machine_name.toLowerCase()}, or Theo, must be at the machine with you.
+          </p>
         )}
         <div className="done-actions">
           <Link href={`/m?day=${booking.booking_date}`} className="btn btn-primary btn-lg">Back to machines</Link>

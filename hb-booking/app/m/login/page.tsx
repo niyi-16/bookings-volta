@@ -1,21 +1,20 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { logout, requestLogin } from "@/app/actions";
-import { currentMember } from "@/lib/auth";
+import { logout, signIn } from "@/app/actions";
+import { currentMember, demoLogin } from "@/lib/auth";
 import { fullName } from "@/lib/data";
 import { safeNext } from "@/lib/forms";
 
-export const metadata = { title: "Log in" };
+export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
-  email: "That doesn't look like an email address.",
-  unknown: "There's no account with that email yet. Create one below, or ask staff to register you.",
-  pending: "Your sign-up is waiting for a staff member to approve it. You can log in once it's approved.",
-  rejected: "This sign-up wasn't approved. Please talk to Theo or Hannah at the shop.",
+  format: "Enter your member number and your 4-digit PIN.",
+  wrong: "That member number and PIN don't match. Check them and try again.",
+  locked: "Too many wrong tries. Wait 15 minutes, or ask Theo or Hannah for a new setup code.",
+  inactive: "This account isn't active. Please talk to Theo or Hannah at the shop.",
 };
 const NOTICES: Record<string, string> = {
-  out: "You're logged out.",
-  exists: "You already have an account. Log in with your email.",
+  out: "You're signed out.",
 };
 
 export default function LoginPage(props: PageProps<"/m/login">) {
@@ -40,13 +39,13 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/m/logi
         <h1 className="page-title">Your account</h1>
         <div className="card summary">
           <div className="summary-row"><span style={{ color: "var(--text-muted)" }}>Name</span><strong>{fullName(member)}</strong></div>
-          <div className="summary-row"><span style={{ color: "var(--text-muted)" }}>Email</span><strong style={{ overflowWrap: "anywhere" }}>{member.email}</strong></div>
+          <div className="summary-row"><span style={{ color: "var(--text-muted)" }}>Member number</span><strong>{member.member_no ?? "None yet"}</strong></div>
           {member.is_staff && <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>Staff</span>}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <Link href="/m" className="btn btn-primary btn-lg">Book a machine</Link>
           <form action={logout}>
-            <button type="submit" className="btn btn-secondary btn-block">Log out</button>
+            <button type="submit" className="btn btn-secondary btn-block">Sign out</button>
           </form>
         </div>
       </>
@@ -55,26 +54,74 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/m/logi
 
   const error = ERRORS[one("error")];
   const notice = NOTICES[one("notice")];
+  const demo = demoLogin();
 
   return (
     <>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <h1 className="page-title">Log in</h1>
-        <p className="lede">Enter your email and we&apos;ll send you a 6-digit code. No password needed.</p>
+        <h1 className="page-title">Sign in to book</h1>
+        <p className="lede">Use your member number and your 4-digit PIN. No email needed.</p>
       </div>
       {notice && <p className="toast" role="status">{notice}</p>}
       {error && <p className="toast toast--warn" role="alert">{error}</p>}
-      <form action={requestLogin} className="card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <form action={signIn} className="card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <input type="hidden" name="next" value={next} />
         <div className="field">
-          <label htmlFor="email" className="label">Email</label>
-          <input id="email" name="email" type="email" className="input" required autoComplete="email" inputMode="email" defaultValue={one("email")} autoFocus />
+          <label htmlFor="memberNo" className="label">Member number</label>
+          <input
+            id="memberNo"
+            name="memberNo"
+            className="input"
+            required
+            inputMode="numeric"
+            autoComplete="username"
+            maxLength={12}
+            defaultValue={one("no")}
+            autoFocus={!one("no")}
+          />
+          <span style={{ fontSize: 14, color: "var(--text-muted)" }}>It&apos;s on your membership card.</span>
         </div>
-        <button type="submit" className="btn btn-primary btn-lg">Email me a code</button>
+        <div className="field">
+          <label htmlFor="pin" className="label">PIN</label>
+          <input
+            id="pin"
+            name="pin"
+            type="password"
+            className="input"
+            required
+            inputMode="numeric"
+            autoComplete="current-password"
+            pattern="[0-9]{4}"
+            maxLength={4}
+            autoFocus={!!one("no")}
+          />
+        </div>
+        <label style={{ display: "flex", gap: 10, alignItems: "flex-start", lineHeight: 1.4, minHeight: 44 }}>
+          <input type="checkbox" name="remember" defaultChecked style={{ width: 20, height: 20, margin: "2px 0 0", flex: "none" }} />
+          <span>
+            <strong>Keep me signed in on this phone</strong>
+            <span style={{ display: "block", fontSize: 14, color: "var(--text-muted)" }}>For 90 days. Untick on a shared computer.</span>
+          </span>
+        </label>
+        <button type="submit" className="btn btn-primary btn-lg">Sign in</button>
       </form>
-      <p style={{ margin: 0, textAlign: "center" }}>
-        New to Harbourside? <Link href="/m/join">Create an account</Link>
-      </p>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <Link href={`/m/setup?next=${encodeURIComponent(next)}`} style={{ fontWeight: 600 }}>
+          First time here? Set up your PIN
+        </Link>
+        <p style={{ margin: 0, color: "var(--text-muted)" }}>
+          <strong style={{ color: "var(--text)" }}>Forgot your PIN?</strong> Ask Theo or Hannah for a new setup code.
+          Theo is in Tuesday to Thursday from 4:30 PM.
+        </p>
+      </div>
+
+      {demo && (
+        <p className="notice notice-brand" style={{ margin: 0, display: "block" }}>
+          <strong>Trying it out?</strong> Use demo member <strong>{demo.memberNo}</strong>, PIN <strong>{demo.pin}</strong>.
+          It&apos;s a made-up member, not a real one.
+        </p>
+      )}
     </>
   );
 }

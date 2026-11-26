@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayTabs } from "@/components/day-tabs";
 import { Calendar, Check, ChevronRight, Lock } from "@/components/icons";
 import {
+  canUse,
   getBookingsOn,
   getMachines,
   getMemberSignoffs,
@@ -12,10 +12,9 @@ import {
   type Booking,
   type Machine,
 } from "@/lib/data";
-import { SHOW_NAMES, freeRanges, slotsFor, type Slot } from "@/lib/schedule";
+import { freeRanges, slotsFor, type Slot } from "@/lib/schedule";
 import { currentMember } from "@/lib/auth";
 import { dayLabels, formatRange, friendlyDay, isDate, shopNow, upcomingOpenDays, weekday } from "@/lib/time";
-import { displayName } from "@/lib/data";
 
 export default function Home(props: PageProps<"/m">) {
   return (
@@ -27,15 +26,15 @@ export default function Home(props: PageProps<"/m">) {
 
 async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["searchParams"] }) {
   const sp = await searchParams;
+  // Anyone can see free and booked times without signing in. No names are ever shown.
   const member = await currentMember();
-  if (!member) redirect("/m/login?next=/m");
 
   const now = shopNow();
   const [hours, machines, signoffs, mine] = await Promise.all([
     getOpeningHours(),
     getMachines(),
-    getMemberSignoffs(member.id),
-    getUpcomingBookingsFor(member.id, now.date, now.hour),
+    member ? getMemberSignoffs(member.id) : new Set<string>(),
+    member ? getUpcomingBookingsFor(member.id, now.date, now.hour) : [],
   ]);
   const days = upcomingOpenDays(hours, 6, now);
   const day = typeof sp.day === "string" && isDate(sp.day) && days.includes(sp.day) ? sp.day : days[0];
@@ -53,12 +52,12 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
   const isToday = day === now.date;
   const rows = machines.map((m) => ({
     machine: m,
-    signed: !m.signoff_type || signoffs.has(m.signoff_type),
+    access: member ? canUse(m, member, signoffs) : null,
     slots: slotsFor({
       open: open.open,
       close: open.close,
       bookings: bookings.filter((b) => b.machine_id === m.id),
-      memberId: member.id,
+      memberId: member?.id ?? -1,
       isToday,
       nowHour: now.hour,
     }),
@@ -70,10 +69,16 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
       <section className="hero">
         <div className="container" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div>
-            <h1>Hi {member.first_name}, what do you want to use?</h1>
+            <h1>{member ? `Hi ${member.first_name}, what do you want to use?` : "Machines at Harbourside"}</h1>
             <p>
               Open {label.isToday ? "today" : label.long} {formatRange(open.open, open.close)}. Pick a machine to see
-              its free times.
+              its free times.{" "}
+              {!member && (
+                <>
+                  <Link href="/m/login?next=/m" style={{ color: "inherit", fontWeight: 700 }}>Sign in</Link> with your
+                  member number to book.
+                </>
+              )}
             </p>
           </div>
           <DayTabs days={days} selected={day} today={now.date} hrefFor={(d) => `/m?day=${d}`} />
@@ -82,6 +87,7 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
 
       <main className="container page">
         {sp.cancelled === "1" && <p className="toast" role="status">Your booking was cancelled.</p>}
+        {sp.notice === "out" && <p className="toast" role="status">You&apos;re signed out.</p>}
         {sp.error === "staff" && (
           <p className="toast toast--warn" role="alert">Staff pages are only for Harbourside staff accounts.</p>
         )}
@@ -94,7 +100,7 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
               </h2>
               <div className="machine-grid">
                 {rows.map((r) => (
-                  <MachineCard key={r.machine.id} machine={r.machine} signed={r.signed} slots={r.slots} day={day} />
+                  <MachineCard key={r.machine.id} machine={r.machine} access={r.access} slots={r.slots} day={day} />
                 ))}
               </div>
             </section>
@@ -112,7 +118,11 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
               <h2 id="mine-title" className="section-title">
                 Your bookings
               </h2>
-              {mine.length === 0 ? (
+              {!member ? (
+                <p style={{ margin: 0, color: "var(--text-muted)" }}>
+                  <Link href="/m/login?next=/m">Sign in</Link> to see and make your bookings.
+                </p>
+              ) : mine.length === 0 ? (
                 <p style={{ margin: 0, color: "var(--text-muted)" }}>Nothing booked yet.</p>
               ) : (
                 <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -140,6 +150,8 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
                 <li><Check size={18} />Book 2 hours at most.</li>
                 <li><Check size={18} />15 minutes late and the slot opens up.</li>
                 <li><Check size={18} />You need a sign-off for the laser, CNC, saw and 3D printers.</li>
+                <li><Check size={18} />Laser after 6 PM: never alone. A second person signed off on the laser, or Theo, at the laser with you.</li>
+                <li><Check size={18} />Youth members: 3D printers only, with a parent or guardian who is a member there the whole visit.</li>
               </ul>
             </section>
           </aside>
@@ -149,14 +161,19 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
   );
 }
 
-function MachineCard({ machine, signed, slots, day }: { machine: Machine; signed: boolean; slots: Slot[]; day: string }) {
+type Access = ReturnType<typeof canUse> | null;
+
+function MachineCard({ machine, access, slots, day }: { machine: Machine; access: Access; slots: Slot[]; day: string }) {
   const free = freeRanges(slots);
+  const signed = access?.ok ?? false;
   return (
     <Link href={`/m/machines/${machine.id}?day=${day}`} className="machine-card">
       <div className="machine-card-head">
         <h3 className="machine-card-name">{machine.name}</h3>
-        {signed ? (
+        {access === null ? null : signed ? (
           <span className="badge badge-ok"><Check size={14} />Signed off</span>
+        ) : access.ok === false && access.why === "youth" ? (
+          <span className="badge badge-locked"><Lock size={14} />18 and over</span>
         ) : (
           <span className="badge badge-locked"><Lock size={14} />Training needed</span>
         )}
@@ -167,7 +184,7 @@ function MachineCard({ machine, signed, slots, day }: { machine: Machine; signed
         <span className="machine-card-status machine-card-status--full">No free times left</span>
       )}
       <span className="machine-card-foot">
-        {signed ? "See times and book" : "See when it's free"}
+        {access === null ? "See times" : signed ? "See times and book" : "See when it's free"}
         <ChevronRight size={18} />
       </span>
     </Link>
@@ -225,7 +242,7 @@ function boardCells(slots: Slot[]) {
       const b: Booking = s.booking;
       let span = 1;
       while (slots[i + span]?.booking?.id === b.id) span++;
-      const text = s.state === "mine" ? "You" : SHOW_NAMES ? displayName(b) : "Booked";
+      const text = s.state === "mine" ? "You" : "Booked";
       cells.push({ hour: s.hour, span, state: s.state, text });
       i += span - 1;
     } else {

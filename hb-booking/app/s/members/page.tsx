@@ -1,22 +1,22 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { approveMember, registerMember, rejectMember } from "../actions";
+import { registerMember, updateMember } from "../actions";
 import { Check, Search } from "@/components/icons";
+import { SetupCodeForm } from "@/components/setup-code-form";
 import { StaffNav } from "@/components/staff-nav";
 import { requireStaff } from "@/lib/auth";
-import { fullName, getMember, getPendingMembers, searchMembers } from "@/lib/data";
+import { fullName, getMember, searchMembers } from "@/lib/data";
 
-export const metadata = { title: "Members" };
+export const metadata = { title: "Members and PINs" };
 
 const MESSAGES: Record<string, { text: string; warn?: boolean }> = {
-  approved: { text: "Approved. They can log in and book now." },
-  rejected: { text: "Sign-up declined." },
-  registered: { text: "Registered. They can log in with that email now." },
-  "error=email": { text: "Enter a valid email address.", warn: true },
+  registered: { text: "Registered. Now make them a setup code so they can pick a PIN." },
+  saved: { text: "Saved." },
+  "number-taken": { text: "Another member already has that member number.", warn: true },
+  "bad-number": { text: "Member numbers are up to 12 letters, numbers or dashes.", warn: true },
+  "error=number": { text: "Enter their member number. It's on their membership card.", warn: true },
+  "error=number-taken": { text: "Another member already has that member number.", warn: true },
   "error=name": { text: "Enter a first and last name.", warn: true },
-  "error=email-taken": { text: "Another account already uses that email.", warn: true },
-  "error=has-email": { text: "That member already has an email on their account.", warn: true },
-  "error=gone": { text: "That sign-up was already handled.", warn: true },
 };
 
 export default function MembersPage(props: PageProps<"/s/members">) {
@@ -24,8 +24,8 @@ export default function MembersPage(props: PageProps<"/s/members">) {
     <main className="container page">
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>Staff</span>
-        <h1 className="page-title">Members</h1>
-        <p className="lede">Approve people who signed up themselves, or register a member yourself.</p>
+        <h1 className="page-title">Members and PINs</h1>
+        <p className="lede">Register a member, or make a setup code so someone can pick a new PIN.</p>
       </div>
       <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
         <MembersContent searchParams={props.searchParams} />
@@ -40,8 +40,7 @@ async function MembersContent({ searchParams }: { searchParams: PageProps<"/s/me
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const q = one("q").slice(0, 60);
   const memberId = Number(one("member"));
-  const [pending, results, picked] = await Promise.all([
-    getPendingMembers(),
+  const [results, picked] = await Promise.all([
     searchMembers(q, 10),
     Number.isInteger(memberId) && memberId > 0 ? getMember(memberId) : null,
   ]);
@@ -55,88 +54,23 @@ async function MembersContent({ searchParams }: { searchParams: PageProps<"/s/me
       <StaffNav current="members" />
       {message && <p className={`toast${message.warn ? " toast--warn" : ""}`} role="status">{message.text}</p>}
 
-      <section className="section" aria-labelledby="pending-title">
-        <h2 id="pending-title" className="section-title">Waiting for approval · {pending.length}</h2>
-        {pending.length === 0 ? (
-          <p className="empty">No sign-ups waiting.</p>
-        ) : (
-          <div className="machine-grid">
-            {pending.map((p) => (
-              <article key={p.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 20 }}>{fullName(p)}</h3>
-                  <p style={{ margin: "2px 0 0", color: "var(--text-muted)", overflowWrap: "anywhere" }}>{p.email}</p>
-                  <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                    Signed up {new Date(p.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}
-                  </p>
-                </div>
-
-                {p.matches.length > 0 && (
-                  <div className="field">
-                    <span className="label">Already on the list?</span>
-                    {p.matches.map((m) => (
-                      <form key={m.id} action={approveMember}>
-                        <input type="hidden" name="pendingId" value={p.id} />
-                        <input type="hidden" name="matchId" value={m.id} />
-                        <button type="submit" className="member-option">
-                          <span style={{ display: "flex", flexDirection: "column" }}>
-                            <span className="member-option-name">Same person as {fullName(m)}</span>
-                            <span className="member-option-meta">
-                              {m.signoffs.length ? `Keeps sign-offs: ${m.signoffs.join(", ")}` : "No sign-offs"}
-                            </span>
-                          </span>
-                          <Check size={18} />
-                        </button>
-                      </form>
-                    ))}
-                  </div>
-                )}
-
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
-                  <form action={approveMember} style={{ flex: "1 1 160px" }}>
-                    <input type="hidden" name="pendingId" value={p.id} />
-                    <button type="submit" className="btn btn-primary btn-block">
-                      {p.matches.length ? "Approve as new" : "Approve"}
-                    </button>
-                  </form>
-                  <form action={rejectMember} style={{ flex: "1 1 120px" }}>
-                    <input type="hidden" name="pendingId" value={p.id} />
-                    <button type="submit" className="btn btn-secondary btn-block">Decline</button>
-                  </form>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
       <div className="split split--wide-aside">
-        <section className="card section" aria-labelledby="existing-title">
-          <h2 id="existing-title" className="section-title">Register someone already on the list</h2>
-          <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 15 }}>
-            Members from the binder have sign-offs but no email yet. Add their email so they can log in.
-          </p>
-          <form className="search-row" role="search" action="/s/members">
-            <label htmlFor="member-q" className="visually-hidden">Member name</label>
-            <input id="member-q" name="q" type="search" className="input" defaultValue={q} placeholder="First or last name" />
-            <button type="submit" className="btn btn-primary" aria-label="Search">
-              <Search size={20} />
-              <span className="hide-mobile">Search</span>
-            </button>
-          </form>
-          {q && results.length === 0 && <p className="empty">No member matches &ldquo;{q}&rdquo;.</p>}
-          {results.length > 0 && (
-            <ul className="member-list">
-              {results.map((m) => (
-                <li key={m.id}>
-                  {m.email ? (
-                    <div className="member-option" style={{ cursor: "default" }}>
-                      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                        <span className="member-option-name">{fullName(m)}</span>
-                        <span className="member-option-meta" style={{ overflowWrap: "anywhere" }}>Has an account: {m.email}</span>
-                      </span>
-                    </div>
-                  ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
+          <section className="card section" aria-labelledby="find-title">
+            <h2 id="find-title" className="section-title">Find a member</h2>
+            <form className="search-row" role="search" action="/s/members">
+              <label htmlFor="member-q" className="visually-hidden">Name or member number</label>
+              <input id="member-q" name="q" type="search" className="input" defaultValue={q} placeholder="Name or member number" />
+              <button type="submit" className="btn btn-primary" aria-label="Search">
+                <Search size={20} />
+                <span className="hide-mobile">Search</span>
+              </button>
+            </form>
+            {q && results.length === 0 && <p className="empty">No member matches &ldquo;{q}&rdquo;. Register them below.</p>}
+            {results.length > 0 && (
+              <ul className="member-list">
+                {results.map((m) => (
+                  <li key={m.id}>
                     <Link
                       href={`/s/members?q=${encodeURIComponent(q)}&member=${m.id}`}
                       scroll={false}
@@ -145,44 +79,66 @@ async function MembersContent({ searchParams }: { searchParams: PageProps<"/s/me
                     >
                       <span style={{ display: "flex", flexDirection: "column" }}>
                         <span className="member-option-name">{fullName(m)}</span>
-                        <span className="member-option-meta">{m.signoffs.length ? m.signoffs.join(", ") : "No sign-offs"}</span>
+                        <span className="member-option-meta">
+                          {m.member_no ? `No. ${m.member_no}` : "No member number"}
+                          {m.is_youth ? " · youth" : ""} · {m.has_pin ? "has a PIN" : "no PIN yet"}
+                        </span>
                       </span>
                       {picked?.id === m.id && <Check size={18} />}
                     </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {picked && !picked.email && (
-            <form action={registerMember} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <input type="hidden" name="memberId" value={picked.id} />
-              <div className="field">
-                <label htmlFor="existing-email" className="label">Email for {fullName(picked)}</label>
-                <input id="existing-email" name="email" type="email" className="input" required defaultValue={one("email")} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {picked && (
+            <section className="card section" aria-labelledby="picked-title">
+              <h2 id="picked-title" className="section-title">{fullName(picked)}</h2>
+              <form action={updateMember} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <input type="hidden" name="memberId" value={picked.id} />
+                <div className="field">
+                  <label htmlFor="picked-no" className="label">Member number</label>
+                  <input id="picked-no" name="memberNo" className="input" inputMode="numeric" maxLength={12} defaultValue={picked.member_no ?? ""} />
+                </div>
+                <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44 }}>
+                  <input type="checkbox" name="youth" defaultChecked={picked.is_youth} style={{ width: 20, height: 20, margin: 0 }} />
+                  Youth member (under 18): printers only, no laser, CNC or saw
+                </label>
+                <button type="submit" className="btn btn-secondary">Save</button>
+              </form>
+              <div style={{ borderTop: "1px solid var(--border, #ddd)", paddingTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                <span className="label">PIN</span>
+                <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 15 }}>
+                  {picked.has_pin ? "They have a PIN. If they forgot it, make a new setup code." : "No PIN yet. Make a setup code so they can pick one."}
+                </p>
+                <SetupCodeForm key={picked.id} memberId={picked.id} name={picked.first_name} />
               </div>
-              <button type="submit" className="btn btn-primary">Register {picked.first_name}</button>
-            </form>
+            </section>
           )}
-        </section>
+        </div>
 
         <section className="card section" aria-labelledby="new-title">
           <h2 id="new-title" className="section-title">Register a new member</h2>
           <form action={registerMember} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div className="field">
+              <label htmlFor="new-no" className="label">Member number</label>
+              <input id="new-no" name="memberNo" className="input" required inputMode="numeric" maxLength={12} autoComplete="off" defaultValue={one("no")} />
+            </div>
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="first" className="label">First name</label>
                 <input id="first" name="firstName" className="input" required autoComplete="off" defaultValue={one("first")} />
               </div>
               <div className="field">
-                <label htmlFor="last" className="label">Last name</label>
+                <label htmlFor="last" className="label">Last name or initial</label>
                 <input id="last" name="lastName" className="input" required autoComplete="off" defaultValue={one("last")} />
               </div>
             </div>
-            <div className="field">
-              <label htmlFor="new-email" className="label">Email</label>
-              <input id="new-email" name="email" type="email" className="input" required autoComplete="off" />
-            </div>
+            <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44 }}>
+              <input type="checkbox" name="youth" style={{ width: 20, height: 20, margin: 0 }} />
+              Youth member (under 18)
+            </label>
             <button type="submit" className="btn btn-primary">Register member</button>
           </form>
         </section>

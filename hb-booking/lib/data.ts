@@ -9,6 +9,10 @@ export type Machine = {
   signoff_name: string | null;
   max_hours: number;
   safety_note: string | null;
+  /** Youth members can't book it until they're 18. */
+  adults_only: boolean;
+  /** From this hour, nobody runs it alone. */
+  not_alone_from: number | null;
 };
 
 export type Booking = {
@@ -22,7 +26,17 @@ export type Booking = {
   last_name: string;
 };
 
-export type Member = { id: number; first_name: string; last_name: string; email: string | null; status: string };
+export type Member = {
+  id: number;
+  first_name: string;
+  last_name: string;
+  member_no: string | null;
+  is_youth: boolean;
+  has_pin: boolean;
+  status: string;
+};
+
+const MEMBER_COLS = "m.id, m.first_name, m.last_name, m.member_no, m.is_youth, (m.pin_hash is not null) as has_pin, m.status";
 
 export function displayName(m: { first_name: string; last_name: string }) {
   const initial = m.last_name.trim().replace(/\.$/, "").charAt(0);
@@ -33,9 +47,19 @@ export function fullName(m: { first_name: string; last_name: string }) {
   return `${m.first_name} ${m.last_name}`.trim();
 }
 
+const MACHINE_COLS = `m.id, m.name, m.signoff_type, t.name as signoff_name, m.max_hours, m.safety_note,
+  coalesce(t.adults_only, false) as adults_only, m.not_alone_from`;
+
+/** Whether this member may book this machine, and if not, why. */
+export function canUse(machine: Machine, member: { is_youth: boolean } | null, signoffs: Set<string>) {
+  if (member?.is_youth && machine.adults_only) return { ok: false as const, why: "youth" as const };
+  if (machine.signoff_type && !signoffs.has(machine.signoff_type)) return { ok: false as const, why: "signoff" as const };
+  return { ok: true as const };
+}
+
 export async function getMachines() {
   return query<Machine>(
-    `select m.id, m.name, m.signoff_type, t.name as signoff_name, m.max_hours, m.safety_note
+    `select ${MACHINE_COLS}
      from machines m left join signoff_types t on t.id = m.signoff_type
      where m.active order by m.sort, m.name`,
   );
@@ -43,7 +67,7 @@ export async function getMachines() {
 
 export async function getMachine(id: string) {
   const rows = await query<Machine>(
-    `select m.id, m.name, m.signoff_type, t.name as signoff_name, m.max_hours, m.safety_note
+    `select ${MACHINE_COLS}
      from machines m left join signoff_types t on t.id = m.signoff_type
      where m.active and m.id = $1`,
     [id],
@@ -52,7 +76,9 @@ export async function getMachine(id: string) {
 }
 
 export async function getSignoffTypes() {
-  return query<{ id: string; name: string }>("select id, name from signoff_types order by name");
+  return query<{ id: string; name: string; adults_only: boolean }>(
+    "select id, name, adults_only from signoff_types order by name",
+  );
 }
 
 export async function getOpeningHours(): Promise<OpeningHours> {
@@ -85,8 +111,8 @@ export async function getUpcomingBookingsFor(memberId: number, today: string, ho
 }
 
 export async function getBooking(id: number) {
-  const rows = await query<Booking & { machine_name: string; cancelled_at: string | null }>(
-    `select ${BOOKING_COLS}, mc.name as machine_name, b.cancelled_at
+  const rows = await query<Booking & { machine_name: string; not_alone_from: number | null; cancelled_at: string | null }>(
+    `select ${BOOKING_COLS}, mc.name as machine_name, mc.not_alone_from, b.cancelled_at
      from bookings b join members m on m.id = b.member_id join machines mc on mc.id = b.machine_id
      where b.id = $1`,
     [id],
@@ -95,7 +121,7 @@ export async function getBooking(id: number) {
 }
 
 export async function getMember(id: number) {
-  const rows = await query<Member>("select id, first_name, last_name, email, status from members where id = $1", [id]);
+  const rows = await query<Member>(`select ${MEMBER_COLS} from members m where m.id = $1`, [id]);
   return rows[0] ?? null;
 }
 
@@ -113,13 +139,13 @@ export async function searchMembers(q: string, limit = 8) {
   const term = q.trim();
   if (!term) return [];
   return query<MemberResult>(
-    `select m.id, m.first_name, m.last_name, m.email, m.status,
+    `select ${MEMBER_COLS},
             coalesce(array_agg(t.name order by t.name) filter (where t.name is not null), '{}') as signoffs
      from members m
      left join signoffs s on s.member_id = m.id
      left join signoff_types t on t.id = s.signoff_type
      where m.status = 'active'
-       and ((m.first_name || ' ' || m.last_name) ilike '%' || $1 || '%' or m.email ilike '%' || $1 || '%')
+       and ((m.first_name || ' ' || m.last_name) ilike '%' || $1 || '%' or m.member_no = $1)
      group by m.id
      order by lower(m.first_name), lower(m.last_name)
      limit $2`,
@@ -144,35 +170,4 @@ export async function getRecentSignoffs(limit = 12) {
      order by s.created_at desc limit $1`,
     [limit],
   );
-}
-
-export type PendingMember = Member & {
-  created_at: string;
-  matches: { id: number; first_name: string; last_name: string; signoffs: string[] }[];
-};
-
-/** Self sign-ups waiting for approval, each with members already on the list who might be the same person. */
-export async function getPendingMembers() {
-  return query<PendingMember>(
-    `select p.id, p.first_name, p.last_name, p.email, p.status, p.created_at,
-            coalesce((
-              select json_agg(json_build_object(
-                       'id', m.id, 'first_name', m.first_name, 'last_name', m.last_name,
-                       'signoffs', coalesce((select array_agg(t.name order by t.name)
-                                             from signoffs s join signoff_types t on t.id = s.signoff_type
-                                             where s.member_id = m.id), '{}')))
-              from members m
-              where m.id <> p.id and m.email is null and m.status = 'active'
-                and lower(m.first_name) = lower(p.first_name)
-                and left(lower(m.last_name), 1) = left(lower(p.last_name), 1)
-            ), '[]') as matches
-     from members p
-     where p.status = 'pending'
-     order by p.created_at`,
-  );
-}
-
-export async function countPendingMembers() {
-  const rows = await query<{ n: number }>("select count(*)::int as n from members where status = 'pending'");
-  return rows[0].n;
 }

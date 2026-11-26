@@ -100,3 +100,32 @@ create table if not exists sessions (
   expires_at timestamptz not null
 );
 create index if not exists sessions_member_idx on sessions (member_id);
+
+-- ---------- Member number + PIN sign-in (replaces the emailed codes) ----------
+-- Members sign in with the member number on their card and a 4-digit PIN.
+-- The PIN is stored scrambled (scrypt), never as typed. Staff hand out one-time
+-- setup codes so a member can pick a PIN the first time, or after forgetting it.
+alter table members add column if not exists member_no text;
+create unique index if not exists members_member_no_key on members (member_no) where member_no is not null;
+alter table members add column if not exists pin_hash text;
+alter table members add column if not exists pin_failures smallint not null default 0;
+alter table members add column if not exists pin_locked_until timestamptz;
+-- Youth members (14 to 17). A yes or no only: no ages or birth dates are stored.
+alter table members add column if not exists is_youth boolean not null default false;
+
+create table if not exists setup_codes (
+  id         serial primary key,
+  member_id  integer not null references members(id) on delete cascade,
+  code_hash  text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  attempts   smallint not null default 0,
+  used_at    timestamptz
+);
+create index if not exists setup_codes_member_idx on setup_codes (member_id, created_at desc);
+
+-- ---------- Shop rules ----------
+-- Youth members can't use these machines until they're 18 (an insurance condition).
+alter table signoff_types add column if not exists adults_only boolean not null default false;
+-- From this hour, nobody runs the machine alone (Theo's laser rule since the March fire).
+alter table machines add column if not exists not_alone_from smallint check (not_alone_from between 0 and 24);

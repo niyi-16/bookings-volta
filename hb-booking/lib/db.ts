@@ -15,7 +15,7 @@ function createPool() {
     database: url.pathname.slice(1),
     user: process.env.PG_USER,
     password: process.env.PG_PASS,
-    max: 10,
+    max: Number(process.env.PG_POOL_MAX) || 10,
   });
 }
 

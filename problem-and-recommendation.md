@@ -62,61 +62,54 @@
 | **Do nothing** | Nothing. It costs nothing. | Incidents carry on at about 1 a month, most involving untrained people. Hannah goes into the February renewal with "we have a binder" again. |
 | **Use what Harbourside already has** (whiteboard, binder, posted rules, group chat) | Cheap fixes: update the posted sheet with the evening laser rule and youth limits, copy Walt's notebook into the binder, and tidy the waiting list. | It still depends on Theo remembering faces, and it leaves no record that anyone was checked. The binder stays at the front desk, and Theo has said he won't walk people to it. |
 | **Buy a tool** | Booking and membership tools are already built and tested. | It must cost $10 a month or less, and only with a board yes. Paid plans and trials that need a card are off limits this week, so it can't be tested before Friday. It would still need Walt's cards typed in, a board note on where its data lives, and to work for Theo in 2 minutes on mobile data. |
-| **Build a booking app with accounts** | Bookings that can't be wiped, checked against sign-offs. Fixes most of Hannah's complaints. | It only checks people who book. Logging in by email means storing email addresses and running a mail server, and that is setup for Rishabh on Friday. A database is hard for Harbourside to look after or explain to the board. It is the biggest build. |
-| **Build a check-in at the machine, kept in a Google Sheet** | A check at the moment of use, with a dated record of every check. No names on the open page, no email addresses, and data the board can see in one spreadsheet. Shows which machines are in use now. | It doesn't replace the whiteboard for booking ahead, so the complaints about wiped names stay. It can't stop someone who doesn't scan. |
+| **Build a booking app with email login** | Bookings that can't be wiped, checked against sign-offs. Fixes most of Hannah's complaints. | It stores email addresses and needs a mail server, which adds to the board note and is setup for Rishabh on Friday. |
+| **Build a booking app with member number + PIN** (chosen) | Bookings that can't be wiped, checked against sign-offs, with no names on any open page and no email addresses. Blocks youth members from the laser, CNC and saw, and shows the evening laser rule. | It only checks people who book. A check at the machine (QR) is designed but not built yet. |
+| **Check-in at the machine, kept in a Google Sheet** | A check at the moment of use, and data the board can see in one spreadsheet. | It doesn't fix the whiteboard bookings behind Hannah's complaints. Considered on Nov 25, then set aside for the database app. |
 
 ## Recommendation
 
-**Build a check-in at the machine, kept in one Google Sheet that Harbourside will own.**
+**A small booking app on a free database, where members sign in with their member number and a 4-digit PIN.** It is built and deployed (`hb-booking/`).
 
-Each machine gets a printed QR code. Before starting, a member scans it and types their member number. The page answers one question: "Are you signed off on this machine right now?"
+1. **See what's free, with no sign-in.** Anyone can open the link and see free and booked times for each machine. No names are shown, ever: other people's bookings just say "Booked".
+2. **Book only what you're signed off on.** Members sign in with the member number on their card and a PIN. The app only accepts a booking if the member is signed off on that machine.
+   - **Youth members** can't book or be signed off on the laser, CNC or saw.
+   - **Evening laser bookings** show Theo's rule: after 6 PM, never alone at the laser.
+3. **No email.** A member picks their PIN with a one-time setup code that Theo or Hannah makes on the staff page. That's also how a forgotten PIN is reset. There are no email addresses and no mail server.
+4. **Two minutes for Theo.** He adds a sign-off from Walt's cards on his phone, searching by member number or name.
+5. **Next step: check-in at the machine.** A QR code on each machine, so members check in at the moment of use and every check is saved. This is the strongest answer for the insurer. It is designed but not built.
 
-1. **Check at the machine:**
-   - **Signed off:** the page shows ✅ with that machine's rules (the 2-hour limit, banned materials and never leaving it running).
-   - **Not signed off:** it shows ❌ and tells them to ask Theo about the waiting list.
-   - **Youth members:** they always get ❌ on the laser, CNC and table saw.
-2. **Evening laser rule:** after 6 PM, a laser check also asks for the member number of the second person at the laser. It only shows ✅ if that person is signed off on the laser too. That puts Theo's rule on the screen at the machine instead of in a group chat.
-3. **A record of every check:** each check is saved with the member number, machine, date, time and result. This is the "shows people actually get checked" answer Hannah wants for the insurer.
-4. **What's free right now:** the open page shows each machine as "free" or "in use now", with no names. A machine counts as in use from a ✅ check until the member taps "Done", or until 2 hours have passed. That answers the question people keep interrupting Walt with.
-5. **Two minutes for Theo:** a staff page behind a passcode lets Theo add a sign-off from Walt's cards on his phone, on mobile data, by typing a member number, picking a machine and saving.
-
-**Where the data lives:** one Google Sheet with three tabs: Members, Sign-offs and Check log. The page in front of it is a small Google Apps Script web app attached to the sheet. It is free, and nobody needs a card or an account to use it.
-
-- **This week:** it sits in Dasil's own Google account with made-up members only, so no real member data is stored before the board says yes.
-- **After the board says yes:** the sheet moves to a Google account that Harbourside owns, and it is shared with Hannah and Theo only.
+**Where the data lives:** a Postgres database on a free plan with no card. It holds member number, first name and last name or initial, youth yes or no, the PIN in scrambled form, sign-offs and bookings. This week it holds made-up members only. After the board says yes, it moves to an account Harbourside owns.
 
 See `board-note.md` for the one-page data note, and `handoff.md` for how Theo and Hannah run it.
-
-**Keep the whiteboard for booking ahead for now.** If check-in works, booking ahead can be added later on the same sheet.
 
 Also, as no-cost fixes Harbourside can make now: put the evening laser rule and the youth machine limits on the posted sheet, copy Walt's notebook into the record, and remove the duplicate and finished entries from the waiting list.
 
 ### Why this beats the other options
 
-- **It checks at the moment that matters.** 6 of 9 incidents were untrained people, and none were booking problems. A check at the machine reaches people who never book. A booking check doesn't.
-- **It gives Hannah something for the insurer:** a dated record of each check made at the machine, not a name written down once.
-- **It is easy for the board to say yes to.** There is one spreadsheet in Harbourside's account, no names on any open page, no email addresses, and a youth yes or no instead of birth dates. That answers the "where does the data go" question that sank the kiosk.
+- **It answers both kinds of problem.**
+  - **Safety:** it stops untrained people booking, which is where 6 of 9 incidents came from.
+  - **Complaints:** bookings can't be wiped or double-booked, which was most of Hannah's complaints.
+- **It gives Hannah something for the insurer:** every booking is checked against the sign-off list before it is accepted.
+- **It is easier for the board to say yes to than email login.** There are no names on open pages, no email addresses, and a youth yes or no instead of birth dates.
 - **It works for each person:**
   - **Theo:** a 2-minute job on his phone.
   - **Walt:** he never types anything, and members can see when the laser is free.
-  - **Rishabh:** he opens a link, types a demo member number and gets an answer, with no setup.
-- **It is a small build.** There are no accounts, no email login and no booking-clash rules, which leaves your hours for cleaning the sign-off data and testing on phones.
-- **Harbourside can look after it without you.** If the page ever breaks, the sheet is still the record, and Hannah and Theo can read and edit it in the Sheets app.
+  - **Rishabh:** he opens a link and signs in with the demo member shown on the page, with no setup.
+- **It's free, and testable this week.** Buying a tool can't be tested this week without a card.
 
 ### What this does not fix
 
 - **Training places.** No tool can create more of Walt's time. The biggest cause is 4 laser places a month and none in winter. Recommend to Hannah and the board that they find a second trainer, at least for January to March. They could also look at a session outside Saturday mornings, since 6 people on the list can't do those until December. That is their decision, not something to build.
-- **Someone who doesn't scan.** The page can't stop a person walking up to a machine. A sign at each machine saying "Scan before you start", and Theo asking "did you scan?", make skipping it visible. Whether that is enough is the main thing Friday tests.
-- **Wiped whiteboard bookings.** Booking ahead stays on the whiteboard, so those complaints to Hannah continue until booking is added.
-- **Someone typing another member's number.** Without a PIN, the check trusts the number typed. A short PIN can be added later if this turns out to happen.
+- **Someone who never books.** The app can't stop a person walking up to a machine. Check-in at the machine would make skipping it visible, and Theo asking "are you booked?" still matters.
+- **A guessed PIN.** 4 digits are quick on a phone but not strong. The account locks for 15 minutes after 5 wrong tries.
 - **Who is in the building.** There is no sign-in sheet, so nothing shows that a youth member's parent is there the whole visit. It is a question for Hannah and the board.
 
 ## What would change this recommendation
 
 - **If the insurer needs proof of something else,** such as a signed record of training, the check log may not be enough. Hannah should check the wording of the renewal question.
-- **If the board says no to storing member numbers and check logs** on December 1 or January 5, fall back to QR codes that only show each machine's rules, with no member data, and keep sign-offs on paper.
-- **If members don't scan during Friday's test, or find it a hassle,** the check needs to be quicker or tied to something they already do.
-- **If wiped bookings turn out to matter more to Hannah than the insurance answer,** add booking ahead to the same sheet before anything else.
+- **If the board says no to storing member data** on December 1 or January 5, fall back to a page that shows only free times and the rules, with no member records, and keep sign-offs on paper.
+- **If Rishabh can't sign in and book alone on Friday,** the sign-in needs to be simpler before anything else is added.
+- **If the insurer wants proof of who actually used a machine,** build the check-in at the machine next.
 
 ## Sources
 

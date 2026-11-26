@@ -9,11 +9,11 @@
     "lint": "eslint",
     "db:setup": "node scripts/db-setup.mjs",
     "db:import-binder": "node scripts/import-binder.mjs",
-    "staff:add": "node scripts/add-staff.mjs"
+    "staff:add": "node scripts/add-staff.mjs",
+    "db:demo": "node scripts/demo-data.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
-    "nodemailer": "^7.0.13",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -22,7 +22,6 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
-    "@types/nodemailer": "^7.0.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",

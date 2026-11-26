@@ -3,12 +3,16 @@
 import { readFile } from "node:fs/promises";
 import { connect } from "./pg.mjs";
 
+// id, name, adults_only (youth members can't use it until they're 18)
 const SIGNOFF_TYPES = [
-  ["laser", "Laser cutter"],
-  ["cnc", "CNC router"],
-  ["saw", "Table saw"],
-  ["printer", "3D printers"],
+  ["laser", "Laser cutter", true],
+  ["cnc", "CNC router", true],
+  ["saw", "Table saw", true],
+  ["printer", "3D printers", false],
 ];
+
+// Machines nobody may run alone from this hour (Theo's rule since the March fire).
+const NOT_ALONE_FROM = [["laser", 18]];
 
 const MACHINES = [
   // id, name, signoff_type, max_hours, safety_note, sort
@@ -33,10 +37,11 @@ try {
   await client.query("begin");
   await client.query(await readFile(new URL("../db/schema.sql", import.meta.url), "utf8"));
 
-  for (const [id, name] of SIGNOFF_TYPES) {
+  for (const [id, name, adultsOnly] of SIGNOFF_TYPES) {
     await client.query(
-      "insert into signoff_types (id, name) values ($1, $2) on conflict (id) do update set name = excluded.name",
-      [id, name],
+      `insert into signoff_types (id, name, adults_only) values ($1, $2, $3)
+       on conflict (id) do update set name = excluded.name, adults_only = excluded.adults_only`,
+      [id, name, adultsOnly],
     );
   }
   for (const m of MACHINES) {
@@ -46,6 +51,9 @@ try {
        on conflict (id) do nothing`,
       m,
     );
+  }
+  for (const [id, hour] of NOT_ALONE_FROM) {
+    await client.query("update machines set not_alone_from = $2 where id = $1 and not_alone_from is null", [id, hour]);
   }
   for (const h of HOURS) {
     await client.query(

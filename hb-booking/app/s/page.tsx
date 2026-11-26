@@ -15,6 +15,7 @@ const MESSAGES: Record<string, { text: string; warn?: boolean }> = {
   "added=exists": { text: "They already had that sign-off.", warn: true },
   "removed=1": { text: "Sign-off removed." },
   "error=invalid": { text: "Pick a member and a machine.", warn: true },
+  "error=youth": { text: "Youth members can't be signed off on the laser, CNC or saw until they're 18.", warn: true },
 };
 
 export default function StaffPage(props: PageProps<"/s">) {
@@ -67,8 +68,8 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["s
           <section className="card section" aria-labelledby="find-title">
             <h2 id="find-title" className="section-title">1. Find the member</h2>
             <form className="search-row" role="search" action="/s">
-              <label htmlFor="staff-q" className="visually-hidden">Member name</label>
-              <input id="staff-q" name="q" type="search" className="input" defaultValue={q} placeholder="First or last name" />
+              <label htmlFor="staff-q" className="visually-hidden">Name or member number</label>
+              <input id="staff-q" name="q" type="search" className="input" defaultValue={q} placeholder="Name or member number" />
               <button type="submit" className="btn btn-primary" aria-label="Search">
                 <Search size={20} />
                 <span className="hide-mobile">Search</span>
@@ -87,7 +88,11 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["s
                     >
                       <span style={{ display: "flex", flexDirection: "column" }}>
                         <span className="member-option-name">{fullName(m)}</span>
-                        <span className="member-option-meta">{m.signoffs.length ? m.signoffs.join(", ") : "No sign-offs"}</span>
+                        <span className="member-option-meta">
+                          {m.member_no ? `No. ${m.member_no} · ` : ""}
+                          {m.is_youth ? "Youth · " : ""}
+                          {m.signoffs.length ? m.signoffs.join(", ") : "No sign-offs"}
+                        </span>
                       </span>
                       {picked?.id === m.id && <Check size={18} />}
                     </Link>
@@ -104,17 +109,21 @@ async function StaffContent({ searchParams }: { searchParams: PageProps<"/s">["s
                 <input type="hidden" name="memberId" value={picked.id} />
                 <p style={{ margin: 0, fontSize: 18 }}>
                   For <strong>{fullName(picked)}</strong>
+                  {picked.member_no && <span style={{ color: "var(--text-muted)" }}> · No. {picked.member_no}</span>}
+                  {picked.is_youth && <span style={{ color: "var(--text-muted)" }}> · youth member</span>}
                 </p>
                 <fieldset className="field" style={{ border: 0, margin: 0, padding: 0 }}>
                   <legend className="label" style={{ marginBottom: 6 }}>Machine</legend>
                   <div className="pills">
                     {types.map((t) => {
                       const has = pickedTypes.has(t.id);
+                      const blocked = picked.is_youth && t.adults_only;
                       return (
-                        <label key={t.id} className="pill" aria-disabled={has ? "true" : undefined}>
-                          <input type="radio" name="type" value={t.id} required disabled={has} />
+                        <label key={t.id} className="pill" aria-disabled={has || blocked ? "true" : undefined} title={blocked ? "Youth members: 18 and over only" : undefined}>
+                          <input type="radio" name="type" value={t.id} required disabled={has || blocked} />
                           {has && <Check size={16} />}
                           {t.name}
+                          {blocked && " (18+)"}
                         </label>
                       );
                     })}

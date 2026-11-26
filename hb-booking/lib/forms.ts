@@ -19,3 +19,6 @@ export function qs(params: Record<string, string | number | undefined | null>) {
   const out = s.toString();
   return out ? `?${out}` : "";
 }
+
+/** What the staff "make setup code" form shows after it runs. */
+export type SetupCodeState = { code?: string; memberNo?: string; name?: string; error?: string };

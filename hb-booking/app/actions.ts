@@ -2,100 +2,68 @@
 
 import { redirect } from "next/navigation";
 import {
-  checkCode,
+  checkPin,
   currentMember,
   endSession,
-  findAccountByEmail,
-  isEmail,
-  issueCode,
-  normalizeEmail,
+  findAccountByMemberNo,
+  isMemberNo,
+  isPin,
+  isWeakPin,
+  normalizeCode,
+  normalizeMemberNo,
+  setPin,
   startSession,
+  redeemSetupCode,
 } from "@/lib/auth";
-import { pool, query } from "@/lib/db";
-import { getMachine, getMemberSignoffs, getOpeningHours } from "@/lib/data";
+import { pool } from "@/lib/db";
+import { canUse, getMachine, getMemberSignoffs, getOpeningHours } from "@/lib/data";
 import { int, qs, safeNext, str } from "@/lib/forms";
 import { isDate, shopNow, upcomingOpenDays, weekday } from "@/lib/time";
 
-// ---------- Log in with an emailed code ----------
+// ---------- Sign in with member number + PIN ----------
 
-export async function requestLogin(form: FormData) {
-  const email = normalizeEmail(str(form, "email"));
+export async function signIn(form: FormData) {
+  const memberNo = normalizeMemberNo(str(form, "memberNo"));
+  const pin = str(form, "pin");
   const next = safeNext(str(form, "next"));
-  if (!isEmail(email)) redirect(`/m/login${qs({ error: "email", email, next })}`);
+  const remember = str(form, "remember") === "on";
+  const back = (error: string) => `/m/login${qs({ error, no: memberNo, next })}`;
+  if (!isMemberNo(memberNo) || !isPin(pin)) redirect(back("format"));
 
-  const account = await findAccountByEmail(email);
-  if (!account) redirect(`/m/login${qs({ error: "unknown", email, next })}`);
-  if (account.status === "pending") redirect(`/m/login${qs({ error: "pending", email, next })}`);
-  if (account.status === "rejected") redirect(`/m/login${qs({ error: "rejected", email, next })}`);
-
-  const purpose = account.status === "unverified" ? "join" : "login";
-  const sent = await issueCode(email, purpose);
-  redirect(`/m/verify${qs({ email, next, notice: sent === "wait" ? "wait" : undefined })}`);
+  const result = await checkPin(memberNo, pin);
+  if (!result.ok) {
+    if (result.reason === "no-pin") redirect(`/m/setup${qs({ no: memberNo, next, notice: "no-pin" })}`);
+    redirect(back(result.reason));
+  }
+  await startSession(result.account.id, remember);
+  redirect(next);
 }
 
-export async function resendCode(form: FormData) {
-  const email = normalizeEmail(str(form, "email"));
+/** First time, or after a forgotten PIN: a setup code from staff lets the member pick a PIN. */
+export async function setupPin(form: FormData) {
+  const memberNo = normalizeMemberNo(str(form, "memberNo"));
+  const code = normalizeCode(str(form, "code"));
+  const pin = str(form, "pin");
   const next = safeNext(str(form, "next"));
-  const account = isEmail(email) ? await findAccountByEmail(email) : null;
-  if (!account || (account.status !== "active" && account.status !== "unverified")) {
-    redirect(`/m/login${qs({ email, next })}`);
-  }
-  const sent = await issueCode(email, account.status === "unverified" ? "join" : "login");
-  redirect(`/m/verify${qs({ email, next, notice: sent === "wait" ? "wait" : "sent" })}`);
-}
+  const back = (error: string) => `/m/setup${qs({ error, no: memberNo, next })}`;
+  if (!isMemberNo(memberNo) || code.length !== 6) redirect(back("code"));
+  if (!isPin(pin)) redirect(back("pin"));
+  if (pin !== str(form, "pin2")) redirect(back("match"));
+  if (isWeakPin(pin)) redirect(back("weak"));
 
-export async function verifyCode(form: FormData) {
-  const email = normalizeEmail(str(form, "email"));
-  const next = safeNext(str(form, "next"));
-  const result = await checkCode(email, str(form, "code"));
-  if (result !== "ok") redirect(`/m/verify${qs({ email, next, error: result })}`);
+  const account = await findAccountByMemberNo(memberNo);
+  if (!account || account.status !== "active") redirect(back("code"));
+  const used = await redeemSetupCode(account.id, code);
+  if (used !== "ok") redirect(back(used === "locked" ? "locked" : "code"));
 
-  const account = await findAccountByEmail(email);
-  if (!account) redirect(`/m/login${qs({ error: "unknown", email })}`);
-
-  if (account.status === "unverified") {
-    // Self sign-up: email confirmed, now it waits for a staff member to approve it.
-    await query("update members set status = 'pending', email_verified_at = now() where id = $1", [account.id]);
-    redirect("/m/join?done=1");
-  }
-  if (account.status !== "active") redirect(`/m/login${qs({ error: account.status, email })}`);
-
-  await query("update members set email_verified_at = coalesce(email_verified_at, now()) where id = $1", [account.id]);
-  await startSession(account.id);
+  await setPin(account.id, pin);
+  await startSession(account.id, true);
   redirect(next);
 }
 
 export async function logout() {
   await endSession();
   redirect("/m/login?notice=out");
-}
-
-// ---------- Self sign-up (needs staff approval) ----------
-
-export async function join(form: FormData) {
-  const first = str(form, "firstName").slice(0, 60);
-  const last = str(form, "lastName").slice(0, 60);
-  const email = normalizeEmail(str(form, "email"));
-  const back = (error: string) => `/m/join${qs({ error, first, last, email })}`;
-  if (!first || !last) redirect(back("name"));
-  if (!isEmail(email)) redirect(back("email"));
-
-  const existing = await findAccountByEmail(email);
-  if (existing?.status === "active") redirect(`/m/login${qs({ email, notice: "exists" })}`);
-  if (existing?.status === "pending") redirect(back("pending"));
-  if (existing?.status === "rejected") redirect(back("rejected"));
-
-  if (existing) {
-    await query("update members set first_name = $2, last_name = $3 where id = $1", [existing.id, first, last]);
-  } else {
-    await query("insert into members (first_name, last_name, email, status) values ($1, $2, $3, 'unverified')", [
-      first,
-      last,
-      email,
-    ]);
-  }
-  const sent = await issueCode(email, "join");
-  redirect(`/m/verify${qs({ email, notice: sent === "wait" ? "wait" : undefined })}`);
 }
 
 // ---------- Bookings ----------
@@ -120,9 +88,8 @@ export async function createBooking(form: FormData) {
   if (!(hours >= 1 && hours <= machine.max_hours)) redirect(`${back}&error=length`);
   if (!(start >= open.open && start + hours <= open.close)) redirect(`${back}&error=hours`);
   if (date === now.date && start <= now.hour) redirect(`${back}&error=past`);
-  if (machine.signoff_type && !(await getMemberSignoffs(member.id)).has(machine.signoff_type)) {
-    redirect(`${back}&error=signoff`);
-  }
+  const allowed = canUse(machine, member, await getMemberSignoffs(member.id));
+  if (!allowed.ok) redirect(`${back}&error=${allowed.why}`);
 
   let bookingId: number | null = null;
   try {
