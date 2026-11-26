@@ -9,6 +9,7 @@ cp .env.example .env        # Postgres details and AUTH_SECRET (escape "$" as "\
 npm install
 npm run db:setup            # creates/updates tables, machines, rules and opening hours (safe to re-run)
 npm run db:demo             # made-up members for testing and the Friday demo (safe to re-run)
+npm run db:import-waitlist  # optional, once: Theo's training waiting list, in its order
 npm run staff:add -- 9001 Hannah Petrie   # first staff account (admin); prints a setup code for their PIN
 npm run dev                 # http://localhost:3000
 ```
@@ -38,6 +39,17 @@ npm run dev                 # http://localhost:3000
 - **Server-side checks:** every staff page and action checks the role on the server (`requireStaff(next, permission)`), not just the menu.
 - **Older accounts:** staff accounts made before roles existed become admins when `db:setup` runs.
 
+## Training waiting list
+
+Walt trains on one Saturday a month, taking people from the list in order. `/m/training` lets members join and see their place.
+
+- **Schedule:** `signoff_types.training_saturday` and `training_places`, set by `db:setup` (laser: 1st Saturday, 4 places; saw: 2nd, 4; CNC: 3rd, 3). No sessions from January to March (`NO_TRAINING_MONTHS` in `lib/training.ts`).
+- **Place and likely session:** place = order of `(added_on, id)`. The likely session counts each session's places, so place 6 with 4 places is the second session. It assumes everyone ahead goes, so it's an estimate.
+- **Who can join (checked on the server, `joinRefusal()`):** signed-in members with orientation, not youth for adults-only machines, not already signed off, not already on that list. Orientation counts as done if they have an "Orientation" sign-off, or any sign-off at all.
+- **Coming off:** a member can leave. When staff add a sign-off, the member comes off that list.
+- **Theo's spreadsheet:** `npm run db:import-waitlist` copies it once, keeping its order. It matches rows by member number, then by a name only one member has, saves the sheet's member number on name matches, and leaves out duplicates, youth members and people already signed off. Rows that match nobody keep their place by name, and a member who joins with the same name takes the row over.
+- **Not built yet:** a staff view of the list, and marking who was booked into a session.
+
 ## Exports (admins only)
 
 `/s/export` has three CSV downloads, which open in Excel, Numbers or Google Sheets:
@@ -61,6 +73,7 @@ The files hold names, so they're only served to admins, never cached, and cells 
 | --- | --- | --- |
 | `/m` | Anyone | Day tabs, machine cards with free times, whole-shop board. Signed in: your bookings and sign-off badges |
 | `/m/machines/[id]` | Anyone | Hour slots and rules. Signed in and signed off: pick a length (max 2 h) and book |
+| `/m/training` | Anyone | Waiting counts, next sessions, likely session if you join now. Signed in: join, leave, your place |
 | `/m/login` | Member | Sign in with member number + PIN; account and sign out |
 | `/m/setup` | Member | Pick a PIN with a setup code |
 | `/m/machines/[id]/confirm` | Member | Summary + safety rules, confirm |

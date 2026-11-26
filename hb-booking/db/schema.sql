@@ -138,3 +138,31 @@ alter table machines add column if not exists not_alone_from smallint check (not
 alter table members add column if not exists role text check (role in ('admin', 'coordinator', 'trainer'));
 -- Staff made before roles existed become admins, so someone can still assign roles.
 update members set role = 'admin' where is_staff and role is null;
+
+-- ---------- Training waiting list ----------
+-- Walt trains a few people from the list on one Saturday a month, in list order.
+-- training_saturday: which Saturday of the month (1 = first). Null = no waiting list
+-- (3D printers and orientation are done by Theo on any open evening).
+alter table signoff_types add column if not exists training_saturday smallint check (training_saturday between 1 and 5);
+alter table signoff_types add column if not exists training_places smallint check (training_places between 1 and 20);
+alter table signoff_types add column if not exists training_hour smallint not null default 10 check (training_hour between 0 and 23);
+
+-- One row per person waiting for one machine. Place in the queue = order of (added_on, id).
+-- member_id is null for rows from Theo's spreadsheet that couldn't be matched to a member;
+-- they keep their place, and a member with the same name takes the row over when they join.
+create table if not exists waitlist (
+  id            serial primary key,
+  member_id     integer references members(id) on delete cascade,
+  name          text not null default '',      -- only for unmatched spreadsheet rows
+  signoff_type  text not null references signoff_types(id),
+  added_on      date not null default current_date,
+  source        text not null default 'app' check (source in ('app', 'sheet')),
+  notes         text,
+  created_at    timestamptz not null default now(),
+  removed_at    timestamptz,
+  removed_why   text check (removed_why in ('trained', 'left', 'staff')),
+  check (member_id is not null or name <> '')
+);
+create unique index if not exists waitlist_one_per_member
+  on waitlist (member_id, signoff_type) where removed_at is null and member_id is not null;
+create index if not exists waitlist_queue_idx on waitlist (signoff_type, added_on, id) where removed_at is null;

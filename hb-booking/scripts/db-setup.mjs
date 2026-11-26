@@ -9,6 +9,14 @@ const SIGNOFF_TYPES = [
   ["cnc", "CNC router", true],
   ["saw", "Table saw", true],
   ["printer", "3D printers", false],
+  ["orientation", "Orientation", false],
+];
+
+// Walt's Saturday training (from Walt): which Saturday of the month, and how many places.
+const TRAINING = [
+  ["laser", 1, 4],
+  ["saw", 2, 4],
+  ["cnc", 3, 3],
 ];
 
 // Machines nobody may run alone from this hour (Theo's rule since the March fire).
@@ -42,6 +50,12 @@ try {
       `insert into signoff_types (id, name, adults_only) values ($1, $2, $3)
        on conflict (id) do update set name = excluded.name, adults_only = excluded.adults_only`,
       [id, name, adultsOnly],
+    );
+  }
+  for (const [id, saturday, places] of TRAINING) {
+    await client.query(
+      "update signoff_types set training_saturday = $2, training_places = $3 where id = $1 and training_saturday is null",
+      [id, saturday, places],
     );
   }
   for (const m of MACHINES) {

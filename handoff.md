@@ -39,6 +39,9 @@
    - You can only book machines you're signed off on.
    - After 6 PM on the laser, a second person signed off on the laser, or Theo, must be at the laser with you.
 4. **First time?** Choose "First time here? Set up your PIN" and enter the setup code Theo or Hannah gave you.
+5. **Waiting for laser, saw or CNC training?** Open **Training** and join the list. It shows your place and the Saturday you'll most likely get.
+   - You need orientation first, and youth members can't join these lists.
+   - When Walt signs you off and Theo types it in, you come off the list on your own.
 
 ## Theo: adding a sign-off from Walt's card
 
@@ -120,5 +123,7 @@ Ideally this happens on a call with Dasil.
   - laser training is on the first Saturday, not the second
   - replace "Ask Hannah or Kim"
 - **Copy Walt's April 18 notebook page** (11 printer sign-offs) into the app.
-- **Tidy the waiting list:** remove duplicate entries and people who are already trained.
+- **Move the waiting list off the spreadsheet.** Members join it in the app now, and Theo's sheet was imported in its order. Stop adding to the sheet, or the two will drift apart.
+  - 11 sheet entries matched nobody in the app (no member with that name). They keep their place by name, and the person takes the entry over when they join under the same name.
+  - Staff can't see or reorder the list in the app yet. Picking each Saturday's people is still done by Theo and Walt.
 - **Ask the board about a second trainer,** at least for January to March.

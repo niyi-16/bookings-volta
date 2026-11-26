@@ -31,6 +31,11 @@ export async function addSignoff(form: FormData) {
      values ($1, $2, $3, $4, 'app') on conflict (member_id, signoff_type) do nothing`,
     [member.id, type, by, isDate(trainedOn) ? trainedOn : null],
   );
+  // Signed off now, so they come off the waiting list for that machine.
+  await pool.query(
+    "update waitlist set removed_at = now(), removed_why = 'trained' where member_id = $1 and signoff_type = $2 and removed_at is null",
+    [member.id, type],
+  );
   redirect(`/s?added=${res.rowCount ? "1" : "exists"}`);
 }
 

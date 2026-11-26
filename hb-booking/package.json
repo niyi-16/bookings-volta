@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:setup": "node scripts/db-setup.mjs",
     "db:import-binder": "node scripts/import-binder.mjs",
+    "db:import-waitlist": "node scripts/import-waitlist.mjs",
     "staff:add": "node scripts/add-staff.mjs",
     "db:demo": "node scripts/demo-data.mjs"
   },

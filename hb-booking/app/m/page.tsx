@@ -15,6 +15,7 @@ import {
 } from "@/lib/data";
 import { freeRanges, slotsFor, type Slot } from "@/lib/schedule";
 import { currentMember } from "@/lib/auth";
+import { getMyPlaces, type MyPlace } from "@/lib/training";
 import { dayLabels, formatRange, friendlyDay, isDate, shopNow, upcomingOpenDays, weekday } from "@/lib/time";
 
 export default function Home(props: PageProps<"/m">) {
@@ -32,11 +33,12 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
   const member = await currentMember();
 
   const now = shopNow();
-  const [hours, machines, signoffs, mine] = await Promise.all([
+  const [hours, machines, signoffs, mine, places] = await Promise.all([
     getOpeningHours(),
     getMachines(),
     member ? getMemberSignoffs(member.id) : new Set<string>(),
     member ? getUpcomingBookingsFor(member.id, now.date, now.hour) : [],
+    member ? getMyPlaces(member.id) : ([] as MyPlace[]),
   ]);
   const days = upcomingOpenDays(hours, 6, now);
   const day = typeof sp.day === "string" && isDate(sp.day) && days.includes(sp.day) ? sp.day : days[0];
@@ -136,6 +138,32 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
                           <span className="booking-item-title">{b.machine_name}</span>
                           <span className="booking-item-when">
                             {friendlyDay(b.booking_date, now.date)}, {formatRange(b.start_hour, b.end_hour)}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="card section" aria-labelledby="training-title">
+              <h2 id="training-title" className="section-title">
+                Training
+              </h2>
+              {places.length === 0 ? (
+                <p style={{ margin: 0, color: "var(--text-muted)" }}>
+                  Waiting for the laser, saw or CNC? <Link href="/m/training">Join a training list</Link> and see your place.
+                </p>
+              ) : (
+                <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+                  {places.map((p) => (
+                    <li key={p.entryId}>
+                      <Link href="/m/training" className="booking-item" style={{ textDecoration: "none", color: "inherit" }}>
+                        <Calendar size={22} className="shrink-0" />
+                        <span style={{ display: "flex", flexDirection: "column" }}>
+                          <span className="booking-item-title">{p.type.name}: number {p.position} of {p.waiting}</span>
+                          <span className="booking-item-when">
+                            {p.likelySession ? `Likely ${friendlyDay(p.likelySession, now.date)}` : "More than a year away"}
                           </span>
                         </span>
                       </Link>

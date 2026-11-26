@@ -153,10 +153,17 @@ async function MachineContent({
               <Lock size={22} />
               <div>
                 <strong>You&apos;re not signed off on the {machine.name.toLowerCase().replace("cnc", "CNC")} yet</strong>
-                <p>
-                  You can see when it&apos;s free, but you can&apos;t book it until Walt signs you off. Ask Theo or
-                  Hannah to put you on the next training session.
-                </p>
+                {machine.signoff_type === "printer" ? (
+                  <p>
+                    You can see when it&apos;s free, but you can&apos;t book it until you&apos;re signed off. Theo does
+                    printer sign-offs on any open evening, and they take 20 minutes.
+                  </p>
+                ) : (
+                  <p>
+                    You can see when it&apos;s free, but you can&apos;t book it until Walt signs you off.{" "}
+                    <Link href="/m/training">Join the training list</Link> to see your place and your likely session.
+                  </p>
+                )}
               </div>
             </div>
           )}
