@@ -20,7 +20,7 @@ A web page that works on any phone.
 |---|---|---|
 | Members | Member number, first name and last name or initial, youth (yes or no), PIN stored scrambled | To sign in, and to block youth members from the laser, CNC and saw |
 | Sign-offs | Member, machine, date, who signed them off | To answer "is this person signed off?" |
-| Training waiting list | Member, machine, the date they joined. For entries copied from Theo's spreadsheet that matched nobody: the name as Theo wrote it | So members can join the list and see their place, and so the order of the list is kept |
+| Training waiting list | Member, machine, the date they joined, the Saturday session staff gave them a place at. For entries copied from Theo's spreadsheet that matched nobody: the name as Theo wrote it | So members can join the list and see their place, and so the order of the list is kept |
 | Bookings | Member, machine, date and hours, and when a booking was cancelled | To stop double-booking, and to show which times are taken |
 
 **Not stored:** email addresses, phone numbers, home addresses, birth dates, photos or payment details. PINs are scrambled, so nobody can read them back, not even staff.
@@ -32,7 +32,7 @@ A web page that works on any phone.
 - **A signed-in member:** their own bookings, their own sign-offs and their own place on a training list. Other people's bookings only show as "Booked".
 - **Staff, by role:** members' names, member numbers and sign-offs, on staff pages that need a staff sign-in.
   - **Trainers** can only add sign-offs.
-  - **Coordinators (Theo)** can also register members and make setup codes.
+  - **Coordinators (Theo)** can also see the training lists with names and member numbers, and register members and make setup codes.
   - **Admins (Hannah)** can also give staff roles and download the lists.
 - **Exports:** only admins can download the member, sign-off and booking lists as spreadsheet files. A downloaded file is then on that person's computer, so it should be kept like the member list is today.
 - **Whoever holds the hosting account:** the database itself. Today that is [Dasil Adam's own account, test data only]. After a yes, it should be an account Harbourside owns.

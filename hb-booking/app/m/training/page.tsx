@@ -152,9 +152,15 @@ function TrainingCard({
           <div className="notice notice-ok">
             <Calendar size={22} />
             <div>
-              <strong>You&apos;re number {place.position} of {place.waiting}</strong>
+              <strong>
+                {place.bookedSession
+                  ? `You have a place on ${longDate(place.bookedSession, today)} at ${formatRange(type.training_hour)}`
+                  : `You're number ${place.position} of ${place.waiting}`}
+              </strong>
               <p>
-                {place.likelySession
+                {place.bookedSession
+                  ? "Can't make it? Tell Theo, and you keep your place on the list."
+                  : place.likelySession
                   ? `Likely session: ${longDate(place.likelySession, today)}, if everyone ahead of you goes.`
                   : "Your session is more than a year away."}{" "}
                 You joined on {longDate(place.added_on, today)}.

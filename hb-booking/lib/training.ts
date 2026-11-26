@@ -23,6 +23,8 @@ export type MyPlace = {
   added_on: string;
   /** The session they'll most likely get a place at, if everyone ahead of them goes. */
   likelySession: string | null;
+  /** The session staff have given them a place at, if any. */
+  bookedSession: string | null;
 };
 
 /** Machines Walt trains on a Saturday, with a waiting list. */
@@ -72,9 +74,9 @@ export function sessionForPosition(type: TrainingType, position: number, now = s
 export async function getMyPlaces(memberId: number): Promise<MyPlace[]> {
   const [types, rows] = await Promise.all([
     getTrainingTypes(),
-    query<{ id: number; signoff_type: string; added_on: string; position: number; waiting: number }>(
-      `select id, signoff_type, added_on, position, waiting from (
-         select w.id, w.member_id, w.signoff_type, w.added_on,
+    query<{ id: number; signoff_type: string; added_on: string; position: number; waiting: number; session_date: string | null }>(
+      `select id, signoff_type, added_on, position, waiting, session_date from (
+         select w.id, w.member_id, w.signoff_type, w.added_on, w.session_date,
                 row_number() over (partition by w.signoff_type order by w.added_on, w.id)::int as position,
                 count(*) over (partition by w.signoff_type)::int as waiting
          from waitlist w where w.removed_at is null
@@ -93,6 +95,7 @@ export async function getMyPlaces(memberId: number): Promise<MyPlace[]> {
       waiting: r.waiting,
       added_on: r.added_on,
       likelySession: sessionForPosition(type, r.position, now),
+      bookedSession: r.session_date && r.session_date >= now.date ? r.session_date : null,
     }];
   });
 }
@@ -126,4 +129,29 @@ export function joinRefusal(
   if (member.is_youth && type.adults_only) return "youth";
   if (!hasOrientation(signoffs)) return "orientation";
   return null;
+}
+
+export type WaitlistEntry = {
+  id: number;
+  position: number;
+  member_id: number | null;
+  name: string;
+  member_no: string | null;
+  added_on: string;
+  source: "app" | "sheet";
+  notes: string | null;
+  session_date: string | null;
+};
+
+/** One machine's list in order, for staff. Names come from the member record, or the spreadsheet name if unmatched. */
+export async function getWaitlist(typeId: string) {
+  return query<WaitlistEntry>(
+    `select w.id, row_number() over (order by w.added_on, w.id)::int as position, w.member_id,
+            coalesce(nullif(trim(m.first_name || ' ' || m.last_name), ''), w.name) as name,
+            m.member_no, w.added_on, w.source, w.notes, w.session_date
+     from waitlist w left join members m on m.id = w.member_id
+     where w.removed_at is null and w.signoff_type = $1
+     order by w.added_on, w.id`,
+    [typeId],
+  );
 }

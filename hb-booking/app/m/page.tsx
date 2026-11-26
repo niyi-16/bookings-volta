@@ -163,7 +163,11 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/m">["se
                         <span style={{ display: "flex", flexDirection: "column" }}>
                           <span className="booking-item-title">{p.type.name}: number {p.position} of {p.waiting}</span>
                           <span className="booking-item-when">
-                            {p.likelySession ? `Likely ${friendlyDay(p.likelySession, now.date)}` : "More than a year away"}
+                            {p.bookedSession
+                              ? `Booked in: ${friendlyDay(p.bookedSession, now.date)}`
+                              : p.likelySession
+                                ? `Likely ${friendlyDay(p.likelySession, now.date)}`
+                                : "More than a year away"}
                           </span>
                         </span>
                       </Link>

@@ -62,6 +62,14 @@ The app won't let you sign off a youth member on the laser, CNC or saw.
 
 **Locked out?** After 5 wrong PINs, an account is locked for 15 minutes. Wait, or make them a new setup code.
 
+## Theo: filling Walt's Saturday
+
+1. Open **Staff**, then **Training lists**, and pick the machine.
+2. The people at the top are next. Tap **Book for Sat, Dec 5** for each, until the session shows 4 of 4 (3 for the CNC). The next person is offered the session after.
+3. Someone can't come? Tap **Can't come**. They keep their place on the list.
+4. After the Saturday, add the sign-offs from Walt's cards on **Sign-offs**. That takes them off the list. Anyone still showing "Was booked" didn't get signed off: tap **Clear session** so they can be booked again.
+5. Someone gave up or left? **Remove…**, then confirm.
+
 ## Hannah: members
 
 - **New member:** on **Members and PINs**, fill in "Register a new member": member number, first name, last name or initial, and tick "Youth member" if they're under 18. Then make them a setup code.
@@ -125,5 +133,5 @@ Ideally this happens on a call with Dasil.
 - **Copy Walt's April 18 notebook page** (11 printer sign-offs) into the app.
 - **Move the waiting list off the spreadsheet.** Members join it in the app now, and Theo's sheet was imported in its order. Stop adding to the sheet, or the two will drift apart.
   - 11 sheet entries matched nobody in the app (no member with that name). They keep their place by name, and the person takes the entry over when they join under the same name.
-  - Staff can't see or reorder the list in the app yet. Picking each Saturday's people is still done by Theo and Walt.
+  - Theo runs the list on **Training lists** (see below).
 - **Ask the board about a second trainer,** at least for January to March.

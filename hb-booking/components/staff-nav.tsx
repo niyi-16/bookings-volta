@@ -2,9 +2,10 @@ import Link from "next/link";
 import { can, type Role } from "@/lib/roles";
 
 /** Staff sections, showing only the ones this staff member's role allows. */
-export function StaffNav({ current, role }: { current: "signoffs" | "members" | "export"; role: Role | null }) {
+export function StaffNav({ current, role }: { current: "signoffs" | "training" | "members" | "export"; role: Role | null }) {
   const tabs = [
     { id: "signoffs", href: "/s", label: "Sign-offs", show: can(role, "signoffs") },
+    { id: "training", href: "/s/training", label: "Training lists", show: can(role, "members") },
     { id: "members", href: "/s/members", label: "Members and PINs", show: can(role, "members") },
     { id: "export", href: "/s/export", label: "Export", show: can(role, "export") },
   ] as const;

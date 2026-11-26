@@ -166,3 +166,7 @@ create table if not exists waitlist (
 create unique index if not exists waitlist_one_per_member
   on waitlist (member_id, signoff_type) where removed_at is null and member_id is not null;
 create index if not exists waitlist_queue_idx on waitlist (signoff_type, added_on, id) where removed_at is null;
+
+-- Staff mark who has a place at a Saturday session. Null = not booked into one yet.
+-- If they miss it, staff clear the mark and the member keeps their place on the list.
+alter table waitlist add column if not exists session_date date;

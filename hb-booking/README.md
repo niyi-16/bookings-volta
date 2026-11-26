@@ -48,7 +48,9 @@ Walt trains on one Saturday a month, taking people from the list in order. `/m/t
 - **Who can join (checked on the server, `joinRefusal()`):** signed-in members with orientation, not youth for adults-only machines, not already signed off, not already on that list. Orientation counts as done if they have an "Orientation" sign-off, or any sign-off at all.
 - **Coming off:** a member can leave. When staff add a sign-off, the member comes off that list.
 - **Theo's spreadsheet:** `npm run db:import-waitlist` copies it once, keeping its order. It matches rows by member number, then by a name only one member has, saves the sheet's member number on name matches, and leaves out duplicates, youth members and people already signed off. Rows that match nobody keep their place by name, and a member who joins with the same name takes the row over.
-- **Not built yet:** a staff view of the list, and marking who was booked into a session.
+- **Staff view (`/s/training`, coordinator and admin):** each list in order, with member number, date joined and Theo's notes. "Book for Sat, Dec 5" gives someone a place at the first session that still has room (`waitlist.session_date`), and the server refuses a full session or a date that isn't one of the next three sessions. "Can't come" clears the place, and the member keeps their spot on the list. "Remove…" takes them off (`removed_why = 'staff'`). After a session date passes, a booked entry shows "Was booked": add the sign-off, or clear it.
+- **Members see it too:** a booked member's Training page says "You have a place on Saturday, Dec 5 at 10 am".
+- **Not built yet:** linking a sheet entry that matched nobody to a member by hand, and reordering the list.
 
 ## Exports (admins only)
 
@@ -79,6 +81,7 @@ The files hold names, so they're only served to admins, never cached, and cells 
 | `/m/machines/[id]/confirm` | Member | Summary + safety rules, confirm |
 | `/m/bookings/[id]` | Member | Confirmation, cancel |
 | `/s` | Any staff role | Add and undo sign-offs (search by name or member number) |
+| `/s/training` | Coordinator, Admin | Training lists in order: book places at the next Saturday, clear them, remove people |
 | `/s/members` | Coordinator, Admin | Register members, set member number and youth flag, make setup codes. Admin: staff roles |
 | `/s/export` | Admin | Download CSVs: members and sign-offs, every sign-off, bookings |
 
