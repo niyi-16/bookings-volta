@@ -1,0 +1,105 @@
+/* Training lists (/s/training) only. Plain CSS: this project sends every .css file through Tailwind,
+   so CSS modules aren't available. Every class starts with tl- to stay out of the way.
+   Training lists: toolbar, view switch and table view. Colors come from the app's tokens in globals.css. */
+
+.tl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tl-toolbar form { display: flex; flex-direction: column; gap: 6px; flex: 1 1 240px; max-width: 360px; }
+.tl-toolbar select { width: 100%; }
+
+/* Two icons side by side; the current view is filled. */
+.tl-view-switch {
+  display: inline-flex;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+  background: var(--surface);
+}
+.tl-view-switch a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 38px;
+  border-radius: 999px;
+  color: var(--text-muted);
+}
+.tl-view-switch a:hover { color: var(--text); background: var(--surface-sunken); }
+.tl-view-switch a[aria-current="true"] { background: var(--brand-tint); color: var(--brand-ink); }
+.tl-view-switch a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Sessions shown as a row above the table. */
+.tl-session-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 700px) {
+  .tl-session-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.tl-session-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.tl-session-card strong { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tl-session-names { font-size: 14px; color: var(--text-muted); }
+
+/* The table scrolls sideways on small screens; # and name stay put. */
+.tl-table-wrap {
+  /* position: relative keeps the visually hidden header labels inside the scroll area,
+     otherwise they escape it and make the whole page scroll sideways on phones. */
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.tl-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.tl-table th,
+.tl-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.tl-table thead th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+  white-space: nowrap;
+}
+.tl-table tbody tr:last-child td,
+.tl-table tbody tr:last-child th { border-bottom: 0; }
+.tl-table tbody tr:hover td,
+.tl-table tbody tr:hover th { background: var(--surface-sunken); }
+.tl-num { width: 44px; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.tl-sticky { position: sticky; z-index: 1; }
+.tl-sticky-num { left: 0; }
+.tl-sticky-name { left: 44px; box-shadow: 1px 0 0 var(--border); min-width: 160px; }
+.tl-name { font-weight: 600; }
+.tl-muted { color: var(--text-muted); }
+.tl-nowrap { white-space: nowrap; }
+.tl-notes { max-width: 220px; }
+.tl-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
+.tl-actions button,
+.tl-actions summary { min-height: 38px; white-space: nowrap; }

@@ -8,6 +8,11 @@ import { getTrainingTypes, upcomingSessions } from "@/lib/training";
 
 // Coordinators and admins run the waiting list. Every action checks that on the server.
 
+/** Keep the table view after a button press, if that's what they were using. */
+function viewOf(form: FormData) {
+  return str(form, "view") === "table" ? "table" : undefined;
+}
+
 async function entryType(entryId: number) {
   const rows = await pool.query<{ signoff_type: string }>(
     "select signoff_type from waitlist where id = $1 and removed_at is null",
@@ -22,9 +27,10 @@ export async function bookSession(form: FormData) {
   const entryId = int(form, "entryId");
   const date = str(form, "date");
   const typeId = await entryType(entryId);
-  const back = (extra: Record<string, string | number>) => `/s/training${qs({ type: typeId, ...extra })}`;
+  const back = (extra: Record<string, string | number>) =>
+    `/s/training${qs({ type: typeId, view: viewOf(form), ...extra })}`;
   const type = (await getTrainingTypes()).find((t) => t.id === typeId);
-  if (!type) redirect("/s/training?error=gone");
+  if (!type) redirect(`/s/training${qs({ view: viewOf(form), error: "gone" })}`);
   // Only the sessions the page offers, so a typo or old form can't book a date Walt isn't training.
   if (!upcomingSessions(type, 3).includes(date)) redirect(back({ error: "date" }));
   const taken = await pool.query<{ n: number }>(
@@ -42,7 +48,7 @@ export async function clearSession(form: FormData) {
   const entryId = int(form, "entryId");
   const typeId = await entryType(entryId);
   await pool.query("update waitlist set session_date = null where id = $1", [entryId]);
-  redirect(`/s/training${qs({ type: typeId, cleared: 1 })}`);
+  redirect(`/s/training${qs({ type: typeId, view: viewOf(form), cleared: 1 })}`);
 }
 
 /** Take someone off the list (gave up, left Harbourside, or a duplicate). */
@@ -54,5 +60,5 @@ export async function removeEntry(form: FormData) {
     "update waitlist set removed_at = now(), removed_why = 'staff' where id = $1 and removed_at is null",
     [entryId],
   );
-  redirect(`/s/training${qs({ type: typeId, removed: 1 })}`);
+  redirect(`/s/training${qs({ type: typeId, view: viewOf(form), removed: 1 })}`);
 }
