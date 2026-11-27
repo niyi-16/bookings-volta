@@ -110,7 +110,7 @@ create unique index if not exists members_member_no_key on members (member_no) w
 alter table members add column if not exists pin_hash text;
 alter table members add column if not exists pin_failures smallint not null default 0;
 alter table members add column if not exists pin_locked_until timestamptz;
--- Youth members (14 to 17). A yes or no only: no ages or birth dates are stored.
+-- Youth members (14 to 17). The youth flag drives the machine rules; birth_year (below) is kept for staff.
 alter table members add column if not exists is_youth boolean not null default false;
 
 create table if not exists setup_codes (
@@ -173,3 +173,13 @@ create index if not exists waitlist_queue_idx on waitlist (signoff_type, added_o
 -- Staff mark who has a place at a Saturday session. Null = not booked into one yet.
 -- If they miss it, staff clear the mark and the member keeps their place on the list.
 alter table waitlist add column if not exists session_date date;
+
+-- Members from Hannah's list whose membership has lapsed: kept for history, but they
+-- can't sign in or book until staff set them back to active.
+alter table members drop constraint if exists members_status_check;
+alter table members add constraint members_status_check
+  check (status in ('unverified', 'pending', 'active', 'rejected', 'lapsed'));
+
+-- Birth year from Hannah's member list (it only has the year, never a full date).
+-- Filled for youth members, so staff can see when someone turns 18. The youth flag still drives the rules.
+alter table members add column if not exists birth_year smallint check (birth_year between 1900 and 2100);

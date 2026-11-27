@@ -16,6 +16,33 @@ npm run dev                 # http://localhost:3000
 
 `npm run db:import-binder` still exists, but it loads real member names from the binder. Don't run it against a database the public can reach until the board has approved storing member data.
 
+### Loading Hannah's member list
+
+Load the binder first, then the member list. Each one is safe to re-run.
+
+```bash
+npm run db:import-binder                 # sign-offs from the binder (creates members by name)
+npm run db:import-members                # DRY RUN: prints what it would do, saves nothing
+npm run db:import-members -- --apply     # saves it
+```
+
+`member-list.csv` columns go here:
+
+| List column | Goes to |
+| --- | --- |
+| `member_no`, `first_name`, `last_name` | `members.member_no`, `first_name`, `last_name` |
+| `membership` | `members.is_youth` (youth = yes; adult and family = no) |
+| `status` | `members.status`. Lapsed members are kept but can't sign in or book |
+| `joined` | `members.created_at` |
+| `birth_year` | `members.birth_year` (year only; the list has no full dates) |
+| `orientation_done` | a `signoffs` row of type `orientation` (source `list`) |
+| `email`, `phone`, `linked_to` | not stored. The parent link is only used for warnings |
+
+- **Matching:** members are matched by number, then by exact name (binder members without a number get the number).
+- **Short binder names:** names like "Chloe S." or "F. Silva" that fit exactly one person on the list are merged into that person. Their sign-offs, waiting-list places and bookings move over.
+- **Left for you:** short names that fit two people, and number/name clashes, are listed for you to fix by hand.
+- **Deleted members:** running both commands again brings back deleted members and their binder sign-offs. Sign-offs added in the app, waiting-list places and bookings of a deleted member can only come back from a database backup.
+
 ## Sign-in
 
 - **Members sign in with member number + 4-digit PIN.** No email is stored or sent, and there is no mail server.

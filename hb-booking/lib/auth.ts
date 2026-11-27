@@ -25,7 +25,7 @@ export type Account = {
   last_name: string;
   member_no: string | null;
   is_youth: boolean;
-  status: "unverified" | "pending" | "active" | "rejected";
+  status: "unverified" | "pending" | "active" | "rejected" | "lapsed";
   is_staff: boolean;
   role: Role | null;
 };

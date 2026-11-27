@@ -18,12 +18,12 @@ A web page that works on any phone.
 
 | What | Details | Why |
 |---|---|---|
-| Members | Member number, first name and last name or initial, youth (yes or no), PIN stored scrambled | To sign in, and to block youth members from the laser, CNC and saw |
+| Members | Member number, first name and last name or initial, youth (yes or no), birth year for youth members, PIN stored scrambled | To sign in, to block youth members from the laser, CNC and saw, and to know when a youth member turns 18 |
 | Sign-offs | Member, machine, date, who signed them off | To answer "is this person signed off?" |
 | Training waiting list | Member, machine, the date they joined, the Saturday session staff gave them a place at. For entries copied from Theo's spreadsheet that matched nobody: the name as Theo wrote it | So members can join the list and see their place, and so the order of the list is kept |
 | Bookings | Member, machine, date and hours, when a booking was cancelled, and which staff member made it if they booked for the member | To stop double-booking, to show which times are taken, and to show who booked on a member's behalf |
 
-**Not stored:** email addresses, phone numbers, home addresses, birth dates, photos or payment details. PINs are scrambled, so nobody can read them back, not even staff.
+**Not stored:** email addresses, phone numbers, home addresses, full birth dates, photos or payment details. PINs are scrambled, so nobody can read them back, not even staff.
 
 ## Who can see it
 
@@ -51,7 +51,7 @@ A web page that works on any phone.
 
 ## Youth members
 
-- **Their record is a yes or no only:** no age or birth date.
+- **Their record is a youth yes or no, plus their birth year** from the member list, so staff know when they turn 18. No full birth date.
 - **The app won't book a youth member on the laser, CNC or table saw,** and staff can't sign them off on those machines. This matches the insurance condition.
 - **It does not record whether their parent is present.** There is no sign-in sheet today either.
 
