@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbourside Bookings Plan</title>
+<style>
+body{margin:0;background:#fff;color:#111;font:15px/1.6 "Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.page{max-width:44rem;margin:0 auto;padding:3rem 16px 4rem}
+h1{font-size:1.75rem;font-weight:600;letter-spacing:-.01em;margin:0 0 .25rem}
+h2{font-size:1.15rem;font-weight:600;margin:2.2rem 0 .5rem;padding-bottom:.25rem;border-bottom:1px solid #ddd}
+h3{font-size:1rem;font-weight:600;margin:1.3rem 0 .3rem}
+p{margin:.5rem 0}
+ul,ol{margin:.4rem 0;padding-left:1.4rem}
+li{margin:.2rem 0}
+a{color:inherit}
+code{background:#f2f2f2;padding:0 4px;font:.85rem Consolas,"SF Mono",Menlo,monospace}
+table{border-collapse:collapse;width:100%;margin:.6rem 0;font-size:.92rem}
+th,td{border:1px solid #ccc;padding:.35rem .5rem;text-align:left;vertical-align:top}
+th{background:#f2f2f2;font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.sub{color:#555;margin-bottom:1.5rem}
+.note{color:#555;font-size:.9rem}
+.part{color:#555;font-size:.8rem;font-weight:600;margin:2.6rem 0 0;text-transform:uppercase;letter-spacing:.06em}
+.wrap{overflow-x:auto}
+@media print{.page{padding:0}h2{break-after:avoid}table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Harbourside Bookings: plan</h1>
+<p class="sub">Harbourside Makerspace · Dasil Adam · November 27, 2026</p>
+
+<p>Harbourside Bookings answers one problem: people use the laser, CNC and table saw before they're trained, and nobody can check at the machine. In Theo's logbook, 6 of this year's 9 incidents involved someone not signed off on that machine. The app puts the whiteboard on members' phones and only accepts a booking from someone signed off on that machine. Youth members can't book the laser, CNC or saw at all. Members also join Walt's training list themselves and see their place and likely Saturday, and Theo fills each session from the list.</p>
+<p>It is a small web app with one database. It doesn't use email, texts, AI or any paid service. For the demo it runs on free test accounts with made-up members only.</p>
+
+<p class="part">The plan</p>
+
+<h2>1. Where it's hosted and whose account it runs on</h2>
+<table>
+  <tr><th>Part</th><th>Where</th><th>Plan</th></tr>
+  <tr><td><b>The app</b> (the pages members and staff open)</td><td><b>Vercel</b>. Its code is kept on GitHub, and Vercel rebuilds the app each time the code changes.</td><td>Hobby (free)</td></tr>
+  <tr><td><b>The database</b> (members, sign-offs, training lists, bookings)</td><td><b>Supabase</b>, a Postgres database in its <b>Canada (Central)</b> region, <code>ca-central-1</code></td><td>Free</td></tr>
+</table>
+<ul>
+  <li><b>Today:</b> both run on Dasil's own free test accounts, with made-up members only. No real member data goes in until the board says yes.</li>
+  <li><b>After the board's yes:</b> new accounts in Harbourside's name, on an email address Harbourside owns (not anyone's personal email). <b>Hannah owns them</b>: she holds the passwords, as she already holds the member list and the data decisions. The GitHub copy of the code moves to the same Harbourside account.</li>
+  <li><b>Who else gets access:</b> the maintainer (section 3), added while needed and removed after. Theo and other staff don't need these accounts. They sign in to the app with their member number and PIN.</li>
+  <li><b>Pick the region when the database is made.</b> Supabase says the region "determines where your primary project data is stored" and can't be changed later. Vercel's free plan runs the app in one region, Washington, D.C. by default. Pages pass through it, but nothing is stored there.</li>
+</ul>
+<p class="note">Vercel's terms say a Hobby plan is only for "personal or non-commercial use". A nonprofit's members-only tool with no sales is non-commercial, but the terms don't mention nonprofits. If the board wants certainty, Vercel's paid plan is $20 a month, over the $10 limit (section 2). Checked November 27, 2026: <code>vercel.com/legal/terms</code>, section 4.</p>
+
+<h2>2. What it costs each month, after any free trial ends</h2>
+<p><b>$0 a month.</b> Neither free plan is a trial, so nothing runs out. Hannah's limit is free, or at most $10 a month with a board yes.</p>
+<h3>Harbourside's busiest month, in numbers</h3>
+<ul>
+  <li><b>Bookings:</b> the shop is open 18 hours a week (Tuesday to Thursday 5 to 9 PM, Saturday 10 AM to 4 PM) across 5 machines. Even fully booked in 2-hour slots, that's about 45 bookings a week, or about 195 a month.</li>
+  <li><b>Page views:</b> about 140 members. If every member checked the app 10 times a month and opened 5 pages each time, that's 7,000 page loads a month.</li>
+  <li><b>Data:</b> members, sign-offs, training lists and a year of bookings come to well under 10 MB.</li>
+</ul>
+<div class="wrap"><table>
+  <tr><th>Free plan limit</th><th>Harbourside's busiest month</th><th>Headroom</th></tr>
+  <tr><td>Vercel Hobby: 1,000,000 function calls a month</td><td>About 7,000</td><td class="n">over 100×</td></tr>
+  <tr><td>Vercel Hobby: 100 GB data transfer a month</td><td>Well under 1 GB</td><td class="n">over 100×</td></tr>
+  <tr><td>Supabase Free: 500 MB database</td><td>Under 10 MB</td><td class="n">over 50×</td></tr>
+  <tr><td>Supabase Free: 5 GB data out a month</td><td>Well under 1 GB</td><td class="n">over 5×</td></tr>
+</table></div>
+<h3>What the free plans don't include</h3>
+<ul>
+  <li><b>Supabase pauses a free database after 1 week with no activity.</b> The shop is open every week, so members' bookings should keep it awake. If it does pause, the app shows an error until someone presses Restore in Supabase. The data is kept.</li>
+  <li><b>No automatic backups on Supabase Free.</b> Supabase recommends free projects export their data themselves. The maintainer does this weekly (section 3).</li>
+  <li><b>If Harbourside outgrows a free plan:</b> Supabase Pro is from $25 a month and Vercel Pro is $20 a month. Both are over the $10 limit, so either would need the board.</li>
+</ul>
+<p class="note">Prices and limits checked November 27, 2026 on <code>vercel.com/pricing</code>, <code>vercel.com/docs/plans/hobby</code>, <code>supabase.com/pricing</code> and Supabase's docs on regions, backups and pausing. Usage figures are estimates. Recheck before relying on them.</p>
+<p>The real ongoing cost is staff time: about 10 minutes a week for Theo (section 3).</p>
+
+<h2>3. How it stays up to date after Friday, who does that, and how long it takes</h2>
+<h3>The data: Theo and Hannah, in the app, on a phone</h3>
+<div class="wrap"><table>
+  <tr><th>Job</th><th>Who</th><th>When</th><th>How long</th></tr>
+  <tr><td>Type in Walt's sign-off cards</td><td>Theo</td><td>Tuesdays, when the cards reach him</td><td>Under 2 minutes a card (his limit, to be timed)</td></tr>
+  <tr><td>Fill Walt's next Saturday from the training list, and clear anyone who didn't come</td><td>Theo</td><td>Once a month per machine (laser, saw, CNC)</td><td>About 5 minutes</td></tr>
+  <tr><td>Make a setup code for a new member or a forgotten PIN</td><td>Theo or Hannah</td><td>When asked</td><td>About 1 minute</td></tr>
+  <tr><td>Register a member, set youth yes or no, untick it at 18</td><td>Hannah (or Theo)</td><td>When someone joins or turns 18</td><td>About 2 minutes</td></tr>
+  <tr><td>Give or change staff roles</td><td>Hannah</td><td>Rarely</td><td>About 1 minute</td></tr>
+  <tr><td>Download the bookings list for the insurer</td><td>Hannah</td><td>Once a year, before the February 1 renewal</td><td>About 2 minutes</td></tr>
+</table></div>
+<p>Walt keeps writing his paper cards and never types anything. Theo's steps are in <a href="THEO_GUIDE.html"><code>docs/THEO_GUIDE.html</code></a>.</p>
+
+<h3>The software: a maintainer</h3>
+<p><b>Nobody is named yet.</b> Until the board names someone, Dasil looks after it. After that, it needs a volunteer who can run a few commands, about an hour a month.</p>
+<div class="wrap"><table>
+  <tr><th>Job</th><th>When</th><th>How long</th></tr>
+  <tr><td>Export a copy of the database (Supabase Free has no backups)</td><td>Weekly</td><td>About 5 minutes</td></tr>
+  <tr><td>Install security updates to the app's parts (<code>npm update</code>, build, push). Vercel rebuilds the app on its own.</td><td>Monthly</td><td>About 30 minutes</td></tr>
+  <tr><td>Delete bookings older than 12 months (the board sets the period). It isn't automatic yet.</td><td>Monthly</td><td>About 5 minutes</td></tr>
+  <tr><td>Delete a member who leaves. There's no button for it yet.</td><td>When Hannah asks</td><td>About 5 minutes</td></tr>
+  <tr><td>Change opening hours, Walt's training Saturdays or the number of places. There's no screen for these yet.</td><td>When they change</td><td>About 10 minutes</td></tr>
+  <tr><td>Check that both dashboards are healthy and the database isn't paused</td><td>Monthly, or when Theo says the app is down</td><td>About 5 minutes</td></tr>
+</table></div>
+<p class="note">Setup and commands are in <code>hb-booking/README.md</code>. Moving to Harbourside's accounts is in <code>handoff.md</code>, "Moving it to Harbourside's own account".</p>
+
+<h2>4. Note for the board: member information</h2>
+<p>The board approves anything that holds member information, at its meeting on December 1 (or January 5). The printable one-page version is <a href="BOARD_ONE_PAGER.html"><code>docs/BOARD_ONE_PAGER.html</code></a>. In short:</p>
+<div class="wrap"><table>
+  <tr><th>What is stored</th><th>Details</th><th>Why</th></tr>
+  <tr><td>Members</td><td>Member number, first name, last name or initial, youth (yes or no), PIN stored scrambled</td><td>To sign in, and to keep youth members off the laser, CNC and saw</td></tr>
+  <tr><td>Sign-offs</td><td>Member, machine (or orientation), date, who signed them off</td><td>To answer "is this person signed off?"</td></tr>
+  <tr><td>Training lists</td><td>Member, machine, the date they joined, the Saturday they were given. For entries copied from Theo's spreadsheet that matched nobody: the name as written.</td><td>So members can join and see their place, and the list keeps its order</td></tr>
+  <tr><td>Bookings</td><td>Member, machine, date and hours, cancellations, which staff member booked for them</td><td>To stop double-booking, and to show the insurer that only signed-off members book</td></tr>
+</table></div>
+<ul>
+  <li><b>Not stored:</b> email addresses, phone numbers, home addresses, birth dates, photos or payment details. PINs are scrambled, so nobody can read them back, not even staff.</li>
+  <li><b>Who can see it:</b> the public sees free and booked times and how many people are waiting for training, with no names. A member sees only their own bookings, sign-offs and place in line. Staff see names and member numbers, by role: trainers add sign-offs; coordinators (Theo) also run the training lists, book for members and make setup codes; admins (Hannah) also set roles and download lists.</li>
+  <li><b>Where it lives:</b> one Supabase database in Canada (Central), in an account Harbourside owns. The app is hosted at Vercel and stores nothing itself. Nothing is sent anywhere else: no emails, no texts, no tracking or advertising tools.</li>
+</ul>
+
+<h2>5. What it can't fix</h2>
+<ul>
+  <li><b>How long people wait for training.</b> 18 people are on the laser list, Walt trains 4 a month, and there's no training January to March. The last person on the list today gets a place around July 2027. Only a second trainer, or a session outside Saturday mornings, changes that. That's the board's decision, not something to build.</li>
+  <li><b>Someone who never books.</b> It can't physically stop anyone walking up to a machine. Theo asking "are you booked?" still matters. Check-in at the machine (a QR code) is the next step, and isn't built.</li>
+  <li><b>The evening laser rule.</b> The app shows "never alone after 6 PM" on every evening laser booking, but it can't see whether the second person is there.</li>
+  <li><b>Whether a youth member's parent is in the building.</b> There's no sign-in today either.</li>
+  <li><b>The whiteboard habit.</b> If members keep writing on the whiteboard, the app holds half the bookings. Hannah and Theo would need to retire the whiteboard.</li>
+  <li><b>Mess and no-shows.</b> Many of Hannah's 31 complaints are about the whiteboard, and those go away. A mess on a machine, or someone not turning up, still needs a person. The "15 minutes late" rule is shown, not enforced.</li>
+  <li><b>Records that never reached the binder.</b> Walt's 11 printer sign-offs from April 18 are only in his notebook. The 11 training-list names that matched nobody need Hannah to match them to members.</li>
+  <li><b>The insurer's exact question.</b> The app can show that every booking was checked. If the renewal form asks for a signed record of training, Hannah should read its wording first.</li>
+</ul>
+
+<h2>6. Still open</h2>
+<ul>
+  <li>The board's answer on December 1: storing member data, the account, and keeping bookings 12 months.</li>
+  <li>A named maintainer.</li>
+  <li>Before real data goes in: remove the unused email columns left from an earlier version, so "no email addresses" is true of the database itself.</li>
+  <li>Timing Theo's sign-off task on his phone (target under 2 minutes).</li>
+</ul>
+
+<h2>7. Where everything is</h2>
+<table>
+  <tr><th>File</th><th>What's in it</th></tr>
+  <tr><td><a href="BOARD_ONE_PAGER.html"><code>docs/BOARD_ONE_PAGER.html</code></a></td><td>For the board: what's stored, who can see it, where it lives, and what they're asked to decide</td></tr>
+  <tr><td><a href="THEO_GUIDE.html"><code>docs/THEO_GUIDE.html</code></a></td><td>Theo's guide: sign-offs, Saturday training, booking for a member, setup codes, if it stops</td></tr>
+  <tr><td><code>handoff.md</code></td><td>Handoff for Hannah and Theo, and moving to Harbourside's accounts</td></tr>
+  <tr><td><code>hb-booking/README.md</code></td><td>Setup, commands and how it's built</td></tr>
+  <tr><td><code>problem-and-recommendation.md</code></td><td>The problem, the evidence and the options compared</td></tr>
+</table>
+
+</div>
+</body>
+</html>

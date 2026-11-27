@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bookings: Note for the Board</title>
+<style>
+body{margin:0;background:#fff;color:#111;font:15px/1.5 "Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.page{max-width:44rem;margin:0 auto;padding:2.2rem 16px 2.5rem}
+h1{font-size:1.55rem;font-weight:600;letter-spacing:-.01em;margin:0 0 .2rem}
+h2{font-size:1.02rem;font-weight:600;margin:1rem 0 .25rem}
+p{margin:.3rem 0}
+ul{margin:.2rem 0;padding-left:1.3rem}
+li{margin:.1rem 0}
+code{background:#f2f2f2;padding:0 4px;font:.84rem Consolas,"SF Mono",Menlo,monospace}
+table{border-collapse:collapse;width:100%;margin:.35rem 0;font-size:.9rem}
+th,td{border:1px solid #ccc;padding:.25rem .4rem;text-align:left;vertical-align:top}
+th{background:#f2f2f2;font-weight:600}
+.sub{color:#555;margin-bottom:.7rem}
+.ask{border:1px solid #111;padding:.45rem .65rem;margin-top:.8rem}
+@media print{@page{size:letter;margin:.5in}.page{padding:0;max-width:none}body{font-size:11.5px}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Machine bookings: what it stores, who sees it, where it lives</h1>
+<p class="sub">For the board meeting on December 1, 2026, via Hannah Petrie · Harbourside Makerspace · Dasil Adam · November 27, 2026</p>
+
+<p><b>What it is:</b> a web page that works on any phone. Members book the laser, CNC, table saw and 3D printers on it instead of the whiteboard, and it only accepts a booking from someone signed off on that machine. Youth members can't book the laser, CNC or saw. Members can also join Walt's training list and see their place. <b>Why now:</b> the insurance renewal on February 1 asks how Harbourside checks that a member is trained before using a machine. Last time the answer was "we have a binder".</p>
+
+<h2>What is stored</h2>
+<table>
+  <tr><th>What</th><th>Details</th><th>Why</th></tr>
+  <tr><td>Members</td><td>Member number, first name, last name or initial, youth (yes or no), a PIN stored scrambled</td><td>To sign in, and to keep youth members off the laser, CNC and saw</td></tr>
+  <tr><td>Sign-offs</td><td>Member, machine (or orientation), date, who signed them off</td><td>To answer "is this person signed off?"</td></tr>
+  <tr><td>Training lists</td><td>Member, machine, date joined, the Saturday they were given. Names from Theo's spreadsheet that matched no member are kept as written.</td><td>So members see their place, and the list keeps its order</td></tr>
+  <tr><td>Bookings</td><td>Member, machine, date and hours, cancellations, which staff member booked for them</td><td>To stop double-booking, and to show the insurer every booking was checked</td></tr>
+</table>
+<p><b>Not stored:</b> email addresses, phone numbers, home addresses, birth dates, photos or payment details. PINs are scrambled, so nobody can read them back, not even staff. A youth member's record is a yes or no only, never an age.</p>
+
+<h2>Who can see it</h2>
+<ul>
+  <li><b>Anyone with the link:</b> which times are free or booked, the machine rules, and how many people are waiting for training. No names and no member numbers.</li>
+  <li><b>A signed-in member:</b> only their own bookings, sign-offs and place on a training list. Other people's bookings show as "Booked".</li>
+  <li><b>Staff, by role, after signing in:</b> trainers add sign-offs. Coordinators (Theo) also see the training lists with names, book for members who phone in, and make setup codes. Admins (Hannah) also set staff roles and download the lists as spreadsheets, which are then kept like the member list is today.</li>
+  <li><b>The account holder (Hannah)</b> can see the database itself. The maintainer is given access only while needed.</li>
+</ul>
+
+<h2>Where it lives</h2>
+<ul>
+  <li><b>The data:</b> one database at Supabase, in its <b>Canada (Central)</b> region, on the free plan.</li>
+  <li><b>The page:</b> hosted at Vercel on the free plan. It runs in the US but stores nothing.</li>
+  <li><b>Both accounts are in Harbourside's name,</b> on an email Harbourside owns, held by Hannah. Cost: $0 a month, with no card.</li>
+  <li><b>Nothing is sent anywhere else:</b> no emails, no texts, no tracking or advertising tools.</li>
+  <li><b>Kept:</b> members and sign-offs while the person is a member. Bookings for 12 months, one insurance year, then deleted.</li>
+</ul>
+
+<h2>To switch it off</h2>
+<p>Delete the two accounts, and every record goes with them. Sign-offs return to the binder, and bookings return to the whiteboard.</p>
+
+<div class="ask"><b>The board is asked to decide:</b> (1) May Harbourside store the four things above, at Supabase in Canada? (2) Should the accounts be Harbourside's, held by Hannah, and who looks after the software? (3) Is 12 months the right time to keep bookings? Until then, it runs on a test account with made-up members only. If the answer is no, the fallback is a page that shows only free times and the rules, with no member data.</div>
+
+</div>
+</body>
+</html>
