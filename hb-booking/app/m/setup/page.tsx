@@ -6,14 +6,14 @@ import { safeNext } from "@/lib/forms";
 export const metadata = { title: "Set up your PIN" };
 
 const ERRORS: Record<string, string> = {
-  code: "That member number and setup code don't match, or the code has expired. Ask Theo or Hannah for a new one.",
-  locked: "Too many tries with that code. Ask Theo or Hannah for a new one.",
+  code: "That member number and setup code don't match, or the code has expired. Call us at 902 401 9876 for a new one.",
+  locked: "Too many tries with that code. Call us at 902 401 9876 for a new one.",
   pin: "Your PIN must be 4 digits.",
   match: "The two PINs don't match. Type the same 4 digits twice.",
   weak: "Pick a PIN that's harder to guess than 1234 or 0000.",
 };
 const NOTICES: Record<string, string> = {
-  "no-pin": "You haven't set up a PIN yet. Use the setup code Theo or Hannah gave you.",
+  "no-pin": "You haven't set up a PIN yet. Use the setup code given to you.",
 };
 
 export default function SetupPage(props: PageProps<"/m/setup">) {
@@ -38,7 +38,7 @@ async function SetupContent({ searchParams }: { searchParams: PageProps<"/m/setu
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <h1 className="page-title">Set up your PIN</h1>
         <p className="lede">
-          You only do this once. Theo or Hannah gives you a setup code at orientation, or when you get signed off.
+          You only do this once. You get a setup code at orientation, or when you get signed off.
         </p>
       </div>
       {notice && <p className="toast" role="status">{notice}</p>}
@@ -76,7 +76,7 @@ async function SetupContent({ searchParams }: { searchParams: PageProps<"/m/setu
         <button type="submit" className="btn btn-primary btn-lg">Save and sign in</button>
       </form>
       <p style={{ margin: 0, color: "var(--text-muted)" }}>
-        No setup code? Ask Theo (Tuesday to Thursday from 4:30 PM) or Hannah. <Link href="/m/login">Back to sign in</Link>
+        No setup code? Call us at <a style={{color: "var(--text)"}} href="tel:9024019876">902 401 9876</a>. <Link href="/m/login">Back to sign in</Link>
       </p>
     </>
   );

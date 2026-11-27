@@ -106,8 +106,8 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/m/logi
         <label style={{ display: "flex", gap: 10, alignItems: "flex-start", lineHeight: 1.4, minHeight: 44 }}>
           <input type="checkbox" name="remember" defaultChecked style={{ width: 20, height: 20, margin: "2px 0 0", flex: "none" }} />
           <span>
-            <strong>Keep me signed in on this phone</strong>
-            <span style={{ display: "block", fontSize: 14, color: "var(--text-muted)" }}>For 90 days. Untick on a shared computer.</span>
+            <strong>Keep me signed in on this device</strong>
+            <span style={{ display: "block", fontSize: 14, color: "var(--text-muted)" }}>Untick on a shared computer.</span>
           </span>
         </label>
         <button type="submit" className="btn btn-primary btn-lg">Sign in</button>
@@ -118,8 +118,7 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/m/logi
           First time here? Set up your PIN
         </Link>
         <p style={{ margin: 0, color: "var(--text-muted)" }}>
-          <strong style={{ color: "var(--text)" }}>Forgot your PIN?</strong> Ask Theo or Hannah for a new setup code.
-          Theo is in Tuesday to Thursday from 4:30 PM.
+          <strong style={{ color: "var(--text)" }}>Forgot your PIN?</strong> Call <strong>902 401 9876</strong> or Email <strong>info@harbourside.com</strong>.
         </p>
       </div>
 
