@@ -53,6 +53,25 @@ export function isMemberNo(value: string) {
   return /^[0-9A-Za-z-]{1,12}$/.test(value);
 }
 
+export function isEmail(value: string) {
+  return value.length <= 200 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
+}
+
+/** What a member types to sign in: their member number or their email address. */
+export function normalizeLogin(value: string) {
+  const v = value.trim();
+  return v.includes("@") ? v.toLowerCase() : normalizeMemberNo(v);
+}
+
+export function isLogin(value: string) {
+  return value.includes("@") ? isEmail(value) : isMemberNo(value);
+}
+
+/** SQL to find a member by what they typed. The column comes from a fixed pair, never from input. */
+function loginWhere(login: string) {
+  return login.includes("@") ? "lower(m.email) = $1" : "m.member_no = $1";
+}
+
 export function isPin(value: string) {
   return /^\d{4}$/.test(value);
 }
@@ -80,11 +99,11 @@ async function pinMatches(pin: string, stored: string) {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-export async function findAccountByMemberNo(memberNo: string) {
-  const rows = await query<Account>(`select ${ACCOUNT_COLS} from members m where m.member_no = $1`, [
-    normalizeMemberNo(memberNo),
-  ]);
-  return rows[0] ?? null;
+/** Finds a member by member number or email. Two members sharing an email can't sign in by email. */
+export async function findAccount(login: string) {
+  const key = normalizeLogin(login);
+  const rows = await query<Account>(`select ${ACCOUNT_COLS} from members m where ${loginWhere(key)} limit 2`, [key]);
+  return rows.length === 1 ? rows[0] : null;
 }
 
 // ---------- PIN sign-in ----------
@@ -93,30 +112,25 @@ export type PinResult =
   | { ok: true; account: Account }
   | { ok: false; reason: "wrong" | "locked" | "no-pin" | "inactive" };
 
-export async function checkPin(memberNo: string, pin: string): Promise<PinResult> {
+/** Checks a PIN for a member found by member number or email (or by id, for "change PIN"). */
+export async function checkPin(login: string | { id: number }, pin: string): Promise<PinResult> {
+  const byId = typeof login !== "string";
+  const key = byId ? login.id : normalizeLogin(login);
   const rows = await query<Account & { pin_hash: string | null; locked: boolean }>(
     `select ${ACCOUNT_COLS}, m.pin_hash, coalesce(m.pin_locked_until > now(), false) as locked
-     from members m where m.member_no = $1`,
-    [normalizeMemberNo(memberNo)],
+     from members m where ${byId ? "m.id = $1" : loginWhere(key as string)} limit 2`,
+    [key],
   );
-  const row = rows[0];
-  // An unknown number gets the same answer as a wrong PIN, so numbers can't be fished for.
+  // An unknown number or email gets the same answer as a wrong PIN, so they can't be fished for.
+  // An email shared by two members can't be used to sign in (they use their member number).
+  const row = rows.length === 1 ? rows[0] : null;
   if (!row) return { ok: false, reason: "wrong" };
   if (row.status !== "active") return { ok: false, reason: "inactive" };
   if (row.locked) return { ok: false, reason: "locked" };
   if (!row.pin_hash) return { ok: false, reason: "no-pin" };
 
   if (!(await pinMatches(pin, row.pin_hash))) {
-    // Both CASEs read the old pin_failures, so the 5th wrong try locks and resets the count.
-    const res = await query<{ locked: boolean }>(
-      `update members set
-         pin_failures = case when pin_failures + 1 >= $2 then 0 else pin_failures + 1 end,
-         pin_locked_until = case when pin_failures + 1 >= $2 then now() + make_interval(mins => $3) else pin_locked_until end
-       where id = $1
-       returning coalesce(pin_locked_until > now(), false) as locked`,
-      [row.id, MAX_PIN_TRIES, LOCK_MINUTES],
-    );
-    return { ok: false, reason: res[0]?.locked ? "locked" : "wrong" };
+    return { ok: false, reason: (await countFailure(row.id)) ? "locked" : "wrong" };
   }
   await query("update members set pin_failures = 0, pin_locked_until = null where id = $1", [row.id]);
   const account: Account = {
@@ -132,13 +146,70 @@ export async function checkPin(memberNo: string, pin: string): Promise<PinResult
   return { ok: true, account };
 }
 
-/** Sets a new PIN and signs the member out everywhere else. */
-export async function setPin(memberId: number, pin: string) {
+/** One more wrong try. The 5th locks the account for 15 minutes. Returns whether it's now locked. */
+async function countFailure(memberId: number) {
+  // Both CASEs read the old pin_failures, so the 5th wrong try locks and resets the count.
+  const res = await query<{ locked: boolean }>(
+    `update members set
+       pin_failures = case when pin_failures + 1 >= $2 then 0 else pin_failures + 1 end,
+       pin_locked_until = case when pin_failures + 1 >= $2 then now() + make_interval(mins => $3) else pin_locked_until end
+     where id = $1
+     returning coalesce(pin_locked_until > now(), false) as locked`,
+    [memberId, MAX_PIN_TRIES, LOCK_MINUTES],
+  );
+  return res[0]?.locked ?? false;
+}
+
+/** Sets a new PIN and signs the member out everywhere else (keeping this browser if asked). */
+export async function setPin(memberId: number, pin: string, keepThisSession = false) {
   await query("update members set pin_hash = $2, pin_failures = 0, pin_locked_until = null where id = $1", [
     memberId,
     await hashPin(pin),
   ]);
-  await query("delete from sessions where member_id = $1", [memberId]);
+  const token = keepThisSession ? (await cookies()).get(SESSION_COOKIE)?.value : undefined;
+  await query("delete from sessions where member_id = $1 and token_hash is distinct from $2", [
+    memberId,
+    token ? hash(token) : null,
+  ]);
+}
+
+/**
+ * First PIN without a setup code: the member proves who they are with their member number
+ * plus the email the shop has on file (emails are never shown on any page). Only works while
+ * the account has no PIN, so knowing someone's email can't take over an account in use.
+ * Wrong emails count towards the same 5-try lock as wrong PINs.
+ */
+export async function claimFirstPin(
+  memberNo: string,
+  email: string,
+): Promise<{ ok: true; account: Account } | { ok: false; reason: "wrong" | "locked" | "has-pin" | "inactive" }> {
+  const rows = await query<Account & { email: string | null; has_pin: boolean; locked: boolean }>(
+    `select ${ACCOUNT_COLS}, lower(m.email) as email, (m.pin_hash is not null) as has_pin,
+            coalesce(m.pin_locked_until > now(), false) as locked
+     from members m where m.member_no = $1`,
+    [normalizeMemberNo(memberNo)],
+  );
+  const row = rows[0];
+  if (!row) return { ok: false, reason: "wrong" };
+  if (row.locked) return { ok: false, reason: "locked" };
+  const given = Buffer.from(hash(`email:${email.trim().toLowerCase()}`));
+  const stored = Buffer.from(hash(`email:${row.email ?? ""}`));
+  if (!row.email || !timingSafeEqual(given, stored)) {
+    return { ok: false, reason: (await countFailure(row.id)) ? "locked" : "wrong" };
+  }
+  if (row.status !== "active") return { ok: false, reason: "inactive" };
+  if (row.has_pin) return { ok: false, reason: "has-pin" };
+  const account: Account = {
+    id: row.id,
+    first_name: row.first_name,
+    last_name: row.last_name,
+    member_no: row.member_no,
+    is_youth: row.is_youth,
+    status: row.status,
+    is_staff: row.is_staff,
+    role: row.role,
+  };
+  return { ok: true, account };
 }
 
 // ---------- Setup codes (first PIN, or a forgotten one) ----------

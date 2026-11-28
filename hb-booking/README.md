@@ -36,7 +36,8 @@ npm run db:import-members -- --apply     # saves it
 | `joined` | `members.created_at` |
 | `birth_year` | `members.birth_year` (year only; the list has no full dates) |
 | `orientation_done` | a `signoffs` row of type `orientation` (source `list`) |
-| `email`, `phone`, `linked_to` | not stored. The parent link is only used for warnings |
+| `email` | `members.email` (staff contact only; the app sends no email) |
+| `phone`, `linked_to` | not stored. The parent link is only used for warnings |
 
 - **Matching:** members are matched by number, then by exact name (binder members without a number get the number).
 - **Short binder names:** names like "Chloe S." or "F. Silva" that fit exactly one person on the list are merged into that person. Their sign-offs, waiting-list places and bookings move over.
@@ -45,11 +46,13 @@ npm run db:import-members -- --apply     # saves it
 
 ## Sign-in
 
-- **Members sign in with member number + 4-digit PIN.** No email is stored or sent, and there is no mail server.
+- **Members sign in with their member number or email, plus a 4-digit PIN.** No email is sent and there is no mail server. An email shared by two members can't be used to sign in; they use their number.
 - **The PIN is stored scrambled** (scrypt with a salt), never as typed.
-- **5 wrong PINs lock the account for 15 minutes.** An unknown member number gets the same "don't match" answer as a wrong PIN.
+- **5 wrong PINs lock the account for 15 minutes.** An unknown number or email gets the same "don't match" answer as a wrong PIN. Emails are never put in page URLs.
 - **"Keep me signed in on this phone"** lasts 90 days. Unticked, the session ends when the browser closes (at most 12 hours).
-- **First time, or a forgotten PIN:** staff make a one-time **setup code** on `/s/members` (6 characters, 7 days, 5 tries). The member enters it at `/m/setup` with their member number and picks a PIN. Setting a PIN signs them out everywhere else.
+- **First time, no staff needed:** at `/m/setup` the member enters their member number and the email on file, then picks a PIN. This only works while the account has no PIN, so knowing someone's email can't take over an account in use. Wrong emails count towards the same 5-try lock.
+- **Forgotten PIN:** staff make a one-time **setup code** on `/s/members` (6 characters, 7 days, 5 tries). The member enters it at `/m/setup` ("I have a setup code") with their number or email and picks a new PIN. Setting a PIN signs them out everywhere else.
+- **Change PIN:** signed-in members change it on their account page (`/m/login`) with their current PIN. Their other devices are signed out.
 - **PINs like 1234 or 0000 are refused.**
 - **Staff are members with a `role`.** They sign in the same way and also see `/s`.
 
@@ -130,7 +133,7 @@ The files hold names, so they're only served to admins, never cached, and cells 
 
 ## Not production-ready yet
 
-- **Old columns are still there.** The `email` columns and `login_codes` table from the old email login are unused. Clear any emails in them before the board note says "no email addresses".
+- **Old columns are still there.** `email_verified_at` and the `login_codes` table from the old email login are unused. `email` now holds addresses from the member list.
 - **Binder data needs checking.** Binder members have no member numbers. Staff add them on `/s/members`, and names written with initials ("Chloe S.") were imported as separate members, so check them with Theo.
 - **Hours and limits need confirming.** Opening hours and the 2-hour limit come from the whiteboard. Confirm them with Hannah.
 - **Check-in at the machine (QR) isn't built yet.**

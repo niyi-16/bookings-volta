@@ -435,3 +435,21 @@
   .hide-mobile { display: none; }
   @media (min-width: 768px) { .hide-mobile { display: revert; } .hide-desktop { display: none; } }
 }
+
+/* Booking rules the member ticks before confirming */
+.rules-check { display: flex; flex-direction: column; gap: 10px; }
+.rule-check {
+  display: flex; gap: 12px; align-items: flex-start; line-height: 1.45; cursor: pointer;
+  padding: 12px 14px; min-height: 44px; border: 1px solid var(--border); border-radius: 12px;
+}
+.rule-check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--brand); }
+.rule-check svg { color: var(--text-muted); flex: none; margin-top: 1px; }
+.rule-check:has(input:checked) { border-color: var(--ok); }
+.rule-check:has(input:checked) svg { color: var(--ok); }
+/* Confirm stays greyed out until every rule is ticked (the required boxes and the server check enforce it too). */
+.confirm-hint { display: none; margin: 0; text-align: center; font-size: 14px; color: var(--text-muted); }
+.confirm-form:has(input[name="rule"]:not(:checked)) .confirm-btn {
+  background: var(--border); border-color: var(--border); color: var(--text-muted);
+  cursor: not-allowed; box-shadow: none;
+}
+.confirm-form:has(input[name="rule"]:not(:checked)) .confirm-hint { display: block; }

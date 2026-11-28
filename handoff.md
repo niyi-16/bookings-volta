@@ -4,7 +4,7 @@
 
 ## What it is
 
-- **The booking page:** [link]. Anyone can see which times are free. Members sign in with their member number and a 4-digit PIN to book.
+- **The booking page:** [link]. Anyone can see which times are free. Members sign in with their member number or email, and a 4-digit PIN, to book.
 - **Staff pages:** [link]/s. Theo and Hannah sign in the same way, and a staff account also sees these pages.
 - **Where the data lives:** a Postgres database at [hosting provider]. The page is hosted at [hosting provider]. Both are on free plans with no card. The account is held by [name].
 
@@ -24,7 +24,7 @@
 | Person | Job | How often |
 |---|---|---|
 | Theo | Add sign-offs from Walt's cards | Tuesdays, about 2 minutes |
-| Theo or Hannah | Make a setup code for a new member, or one who forgot their PIN | When asked |
+| Theo or Hannah | Make a setup code for a member who forgot their PIN, or whose email isn't on file | When asked |
 | Hannah | Register and remove members, set youth yes or no, decide on data questions | When someone joins or leaves |
 | Hannah | Hold the hosting account, and answer the insurer | Once a year (renewal on February 1) |
 | Walt | Keep writing sign-off cards. He never types anything. | Saturdays |
@@ -32,13 +32,14 @@
 ## For members
 
 1. **Open the link** to see which times are free.
-2. **Tap a machine, then sign in** with your member number and PIN.
+2. **Tap a machine, then sign in** with your member number or email, and your PIN.
    - Leave "Keep me signed in on this phone" ticked, and you stay signed in for 90 days.
    - Untick it on a shared computer.
 3. **Pick a time** (2 hours at most) and confirm.
    - You can only book machines you're signed off on.
    - After 6 PM on the laser, a second person signed off on the laser, or Theo, must be at the laser with you.
-4. **First time?** Choose "First time here? Set up your PIN" and enter the setup code Theo or Hannah gave you.
+4. **First time?** Choose "First time here? Set up your PIN", enter your member number and the email the shop has for you, and pick a PIN. No code needed.
+5. **Want a different PIN?** Open your account page and use "Change your PIN".
 5. **Waiting for laser, saw or CNC training?** Open **Training** and join the list. It shows your place and the Saturday you'll most likely get.
    - You need orientation first, and youth members can't join these lists.
    - When Walt signs you off and Theo types it in, you come off the list on your own.
@@ -65,12 +66,12 @@ Coordinators and admins can do this.
 
 The member sees it in their account as "Booked for you by [your first name]". The **Bookings** export shows who made each booking.
 
-## Making a setup code (new member or forgotten PIN)
+## Making a setup code (forgotten PIN, or no email on file)
 
 1. Go to **Members and PINs** and search for the member.
 2. If they have no member number yet, type it in and tap **Save**.
 3. Tap **Make a setup code** and give the member the 6-character code. It shows once, works once, and lasts 7 days.
-4. The member goes to "First time here? Set up your PIN" on the sign-in page.
+4. The member goes to "First time here? Set up your PIN" on the sign-in page, then "I have a setup code".
 
 **Locked out?** After 5 wrong PINs, an account is locked for 15 minutes. Wait, or make them a new setup code.
 

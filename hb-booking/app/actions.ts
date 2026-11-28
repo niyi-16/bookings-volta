@@ -3,13 +3,17 @@
 import { redirect } from "next/navigation";
 import {
   checkPin,
+  claimFirstPin,
   currentMember,
   endSession,
-  findAccountByMemberNo,
+  findAccount,
+  isEmail,
+  isLogin,
   isMemberNo,
   isPin,
   isWeakPin,
   normalizeCode,
+  normalizeLogin,
   normalizeMemberNo,
   setPin,
   startSession,
@@ -17,23 +21,26 @@ import {
 } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { placeBooking } from "@/lib/booking";
-import { getMemberSignoffs } from "@/lib/data";
+import { getMachine, getMemberSignoffs } from "@/lib/data";
+import { allRulesTicked, bookingRules } from "@/lib/rules";
 import { getTrainingTypes, joinRefusal } from "@/lib/training";
 import { int, qs, safeNext, str } from "@/lib/forms";
 
-// ---------- Sign in with member number + PIN ----------
+// ---------- Sign in with member number or email + PIN ----------
 
 export async function signIn(form: FormData) {
-  const memberNo = normalizeMemberNo(str(form, "memberNo"));
+  const login = normalizeLogin(str(form, "memberNo"));
   const pin = str(form, "pin");
   const next = safeNext(str(form, "next"));
   const remember = str(form, "remember") === "on";
-  const back = (error: string) => `/m/login${qs({ error, no: memberNo, next })}`;
-  if (!isMemberNo(memberNo) || !isPin(pin)) redirect(back("format"));
+  // Only a member number is carried back into the form: an email in the URL would land in browser history.
+  const back = (error: string) => `/m/login${qs({ error, no: login.includes("@") ? "" : login, next })}`;
+  if (!isLogin(login) || !isPin(pin)) redirect(back("format"));
 
-  const result = await checkPin(memberNo, pin);
+  const result = await checkPin(login, pin);
   if (!result.ok) {
-    if (result.reason === "no-pin") redirect(`/m/setup${qs({ no: memberNo, next, notice: "no-pin" })}`);
+    const no = login.includes("@") ? "" : login;
+    if (result.reason === "no-pin") redirect(`/m/setup${qs({ no, next, notice: "no-pin" })}`);
     redirect(back(result.reason));
   }
   await startSession(result.account.id, remember);
@@ -42,17 +49,18 @@ export async function signIn(form: FormData) {
 
 /** First time, or after a forgotten PIN: a setup code from staff lets the member pick a PIN. */
 export async function setupPin(form: FormData) {
-  const memberNo = normalizeMemberNo(str(form, "memberNo"));
+  const login = normalizeLogin(str(form, "memberNo"));
   const code = normalizeCode(str(form, "code"));
   const pin = str(form, "pin");
   const next = safeNext(str(form, "next"));
-  const back = (error: string) => `/m/setup${qs({ error, no: memberNo, next })}`;
-  if (!isMemberNo(memberNo) || code.length !== 6) redirect(back("code"));
+  const back = (error: string) =>
+    `/m/setup${qs({ error, no: login.includes("@") ? "" : login, next, way: "code" })}`;
+  if (!isLogin(login) || code.length !== 6) redirect(back("code"));
   if (!isPin(pin)) redirect(back("pin"));
   if (pin !== str(form, "pin2")) redirect(back("match"));
   if (isWeakPin(pin)) redirect(back("weak"));
 
-  const account = await findAccountByMemberNo(memberNo);
+  const account = await findAccount(login);
   if (!account || account.status !== "active") redirect(back("code"));
   const used = await redeemSetupCode(account.id, code);
   if (used !== "ok") redirect(back(used === "locked" ? "locked" : "code"));
@@ -60,6 +68,40 @@ export async function setupPin(form: FormData) {
   await setPin(account.id, pin);
   await startSession(account.id, true);
   redirect(next);
+}
+
+/** First PIN without a setup code: member number + the email on file. Only while no PIN is set. */
+export async function firstPin(form: FormData) {
+  const memberNo = normalizeMemberNo(str(form, "memberNo"));
+  const email = str(form, "email").trim().toLowerCase();
+  const pin = str(form, "pin");
+  const next = safeNext(str(form, "next"));
+  const back = (error: string) => `/m/setup${qs({ error, no: memberNo, next })}`;
+  if (!isMemberNo(memberNo) || !isEmail(email)) redirect(back("email"));
+  if (!isPin(pin)) redirect(back("pin"));
+  if (pin !== str(form, "pin2")) redirect(back("match"));
+  if (isWeakPin(pin)) redirect(back("weak"));
+
+  const result = await claimFirstPin(memberNo, email);
+  if (!result.ok) redirect(back(result.reason === "wrong" ? "email" : result.reason));
+  await setPin(result.account.id, pin);
+  await startSession(result.account.id, true);
+  redirect(next);
+}
+
+/** A signed-in member changes their PIN. Needs the current one; other devices are signed out. */
+export async function changePin(form: FormData) {
+  const member = await currentMember();
+  if (!member) redirect("/m/login");
+  const back = (key: string) => `/m/login${qs({ pin: key })}`;
+  const pin = str(form, "pin");
+  if (!isPin(pin)) redirect(back("format"));
+  if (pin !== str(form, "pin2")) redirect(back("match"));
+  if (isWeakPin(pin)) redirect(back("weak"));
+  const current = await checkPin({ id: member.id }, str(form, "current"));
+  if (!current.ok) redirect(back(current.reason === "locked" ? "locked" : "wrong"));
+  await setPin(member.id, pin, true);
+  redirect(back("changed"));
 }
 
 export async function logout() {
@@ -76,7 +118,15 @@ export async function createBooking(form: FormData) {
   const machineId = str(form, "machine");
   const date = str(form, "date");
   const back = `/m/machines/${encodeURIComponent(machineId)}?day=${encodeURIComponent(date)}`;
-  const res = await placeBooking({ member, machineId, date, start: int(form, "start"), hours: int(form, "hours") });
+  const start = int(form, "start");
+  const hours = int(form, "hours");
+  const machine = await getMachine(machineId);
+  if (!machine) redirect("/m");
+  // The confirm page makes them tick each rule. Check again here so it can't be skipped.
+  if (!allRulesTicked(bookingRules(machine, start, hours), form)) {
+    redirect(`/m/machines/${encodeURIComponent(machineId)}/confirm${qs({ day: date, start: String(start), hours: String(hours), error: "rules" })}`);
+  }
+  const res = await placeBooking({ member, machineId, date, start, hours });
   if ("error" in res) redirect(res.error === "machine" ? "/m" : `${back}&error=${res.error}`);
   redirect(`/m/bookings/${res.id}?new=1`);
 }

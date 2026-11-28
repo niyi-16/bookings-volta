@@ -7,7 +7,7 @@
 A web page that works on any phone.
 
 - **Anyone can see which times each machine is free.** No sign-in, no names.
-- **Members sign in with their member number and a 4-digit PIN** to book.
+- **Members sign in with their member number or email, and a 4-digit PIN,** to book. The first time, they set their own PIN by entering their member number and the email the shop has for them.
 - **Members can only book machines they're signed off on.** Youth members can't book the laser, CNC or table saw.
 - **The page shows the evening laser rule** when someone books the laser after 6 PM.
 - **Theo adds new sign-offs from Walt's cards on his phone.**
@@ -18,12 +18,12 @@ A web page that works on any phone.
 
 | What | Details | Why |
 |---|---|---|
-| Members | Member number, first name and last name or initial, youth (yes or no), birth year for youth members, PIN stored scrambled | To sign in, to block youth members from the laser, CNC and saw, and to know when a youth member turns 18 |
+| Members | Member number, first name and last name or initial, email address, youth (yes or no), birth year for youth members, PIN stored scrambled | To sign in, to block youth members from the laser, CNC and saw, to know when a youth member turns 18, and so staff can contact members |
 | Sign-offs | Member, machine, date, who signed them off | To answer "is this person signed off?" |
 | Training waiting list | Member, machine, the date they joined, the Saturday session staff gave them a place at. For entries copied from Theo's spreadsheet that matched nobody: the name as Theo wrote it | So members can join the list and see their place, and so the order of the list is kept |
 | Bookings | Member, machine, date and hours, when a booking was cancelled, and which staff member made it if they booked for the member | To stop double-booking, to show which times are taken, and to show who booked on a member's behalf |
 
-**Not stored:** email addresses, phone numbers, home addresses, full birth dates, photos or payment details. PINs are scrambled, so nobody can read them back, not even staff.
+**Not stored:** phone numbers, home addresses, full birth dates, photos or payment details. PINs are scrambled, so nobody can read them back, not even staff.
 
 ## Who can see it
 
@@ -41,7 +41,7 @@ A web page that works on any phone.
 
 - **The database:** a Postgres database at [hosting provider], in [country or region], on a free plan with no card.
 - **The page:** hosted at [hosting provider] on a free plan.
-- **Nothing is sent anywhere else.** No emails, no texts, no tracking or advertising tools.
+- **Nothing is sent anywhere else.** The app sends no emails or texts, and has no tracking or advertising tools. Email addresses are stored only so staff can contact members.
 - **During this week's test,** it holds made-up members only. No real member data goes in until the board says yes.
 
 ## How long it is kept
@@ -58,7 +58,7 @@ A web page that works on any phone.
 ## Cost and upkeep
 
 - **Cost:** $0 a month on free plans. There is no card and no paid plan.
-- **Upkeep:** Theo adds sign-offs from Walt's cards on Tuesdays, about 2 minutes on his phone. When a member is new or forgets their PIN, Theo or Hannah makes them a one-time setup code.
+- **Upkeep:** Theo adds sign-offs from Walt's cards on Tuesdays, about 2 minutes on his phone. New members set their own PIN. When someone forgets theirs, Theo or Hannah makes them a one-time setup code.
 - **Account and data decisions:** these stay with Hannah.
 
 ## Limits

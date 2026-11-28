@@ -13,7 +13,8 @@
 //   status            -> members.status (active, or lapsed: kept, but can't sign in or book)
 //   joined            -> members.created_at ("member since")
 //   orientation_done  -> signoffs row: type 'orientation', trained_on = that date, source 'list'
-//   email, phone      -> NOT stored (the board note promises no emails or phone numbers)
+//   email             -> members.email (for staff to contact members; the app sends no email)
+//   phone             -> NOT stored
 //   birth_year        -> members.birth_year (also used to warn about youth mismatches)
 //   linked_to         -> NOT stored (the parent's member number); used to warn about missing parents
 //
@@ -76,6 +77,7 @@ const list = lines
     orientation: clean(r.orientation_done),
     birthYear: Number(clean(r.birth_year)) || null,
     linkedTo: clean(r.linked_to),
+    email: clean(r.email).toLowerCase(),
   }))
   .filter((r) => {
     const bad =
@@ -83,6 +85,7 @@ const list = lines
       : !r.first ? "no first name"
       : !["active", "lapsed"].includes(r.status) ? `unknown status "${r.status}"`
       : !["adult", "family", "youth"].includes(r.membership) ? `unknown membership "${r.membership}"`
+      : r.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email) ? `bad email "${r.email}"`
       : r.joined && !isDate(r.joined) ? `bad joined date "${r.joined}"`
       : r.orientation && !isDate(r.orientation) ? `bad orientation date "${r.orientation}"`
       : null;
@@ -119,7 +122,7 @@ function shortForm(first, last) {
   return null;
 }
 try {
-  const members = (await client.query("select id, member_no, first_name, last_name, status, is_youth, birth_year, role from members")).rows;
+  const members = (await client.query("select id, member_no, first_name, last_name, status, is_youth, birth_year, email, role from members")).rows;
   const byNo = new Map(members.filter((m) => m.member_no).map((m) => [m.member_no, m]));
   const byName = new Map();
   for (const m of members) {
@@ -146,6 +149,7 @@ try {
     if (m) {
       report.byNumber++;
       const changes = [];
+      if (r.email && m.email !== r.email) changes.push(`email ${m.email ?? "none"} -> ${r.email}`);
       if (r.birthYear && m.birth_year !== r.birthYear) changes.push(`birth year ${m.birth_year ?? "none"} -> ${r.birthYear}`);
       if (m.is_youth !== r.youth) changes.push(`youth ${m.is_youth ? "yes" : "no"} -> ${r.youth ? "yes" : "no"}`);
       // Never reactivate or deactivate a staff account from the list.
@@ -164,15 +168,16 @@ try {
         `update members set member_no = coalesce(member_no, $2), is_youth = $3,
                 status = case when role is null then $4 else status end,
                 created_at = coalesce($5::date::timestamptz, created_at),
-                birth_year = coalesce($6, birth_year)
+                birth_year = coalesce($6, birth_year),
+                email = coalesce(nullif($7, ''), email)
          where id = $1`,
-        [m.id, r.no, r.youth, r.status, r.joined || null, r.birthYear],
+        [m.id, r.no, r.youth, r.status, r.joined || null, r.birthYear, r.email],
       );
     } else {
       const res = await client.query(
-        `insert into members (first_name, last_name, member_no, is_youth, status, created_at, birth_year)
-         values ($1, $2, $3, $4, $5, coalesce($6::date::timestamptz, now()), $7) returning id`,
-        [r.first, r.last, r.no, r.youth, r.status, r.joined || null, r.birthYear],
+        `insert into members (first_name, last_name, member_no, is_youth, status, created_at, birth_year, email)
+         values ($1, $2, $3, $4, $5, coalesce($6::date::timestamptz, now()), $7, nullif($8, '')) returning id`,
+        [r.first, r.last, r.no, r.youth, r.status, r.joined || null, r.birthYear, r.email],
       );
       m = { id: res.rows[0].id };
       report.created.push(`${label}${r.status === "lapsed" ? " (lapsed)" : ""}`);
